@@ -7,6 +7,7 @@ import { searchDeclarationsOnMap } from '../../src/services/search/declarationSe
 // 2. Test Helpers
 const matchesMapFilter = (record, filter) => {
   if (record.statut !== filter.statut || record.isDeleted !== filter.isDeleted) return false;
+  if (filter.archivedAt === null && record.archivedAt != null) return false;
   if (filter.type && record.type !== filter.type) return false;
   if (filter.categorieId && String(record.categorieId?._id || record.categorieId) !== String(filter.categorieId)) return false;
 
@@ -36,7 +37,8 @@ test('Map search applies MongoDB bounding-box and status filters', async (t) => 
     { _id: '9', type: 'TROUVE', titre: 'Null coordinates', categorieId: 'cat-1', statut: 'ACTIVE', isDeleted: false, lieu: { latitude: null, longitude: null }, dateEvenement: new Date(), photos: [] },
     { _id: '10', type: 'TROUVE', titre: 'Invalid coordinates', categorieId: 'cat-1', statut: 'ACTIVE', isDeleted: false, lieu: { latitude: '36.81', longitude: '10.18' }, dateEvenement: new Date(), photos: [] },
     { _id: '11', type: 'TROUVE', titre: 'Inactive', categorieId: 'cat-1', statut: 'EN_ATTENTE', isDeleted: false, lieu: { latitude: 36.81, longitude: 10.18 }, dateEvenement: new Date(), photos: [] },
-    { _id: '12', type: 'TROUVE', titre: 'Deleted', categorieId: 'cat-1', statut: 'ACTIVE', isDeleted: true, lieu: { latitude: 36.81, longitude: 10.18 }, dateEvenement: new Date(), photos: [] }
+    { _id: '12', type: 'TROUVE', titre: 'Deleted', categorieId: 'cat-1', statut: 'ACTIVE', isDeleted: true, lieu: { latitude: 36.81, longitude: 10.18 }, dateEvenement: new Date(), photos: [] },
+    { _id: '13', type: 'TROUVE', titre: 'Archived', categorieId: 'cat-1', statut: 'ACTIVE', isDeleted: false, archivedAt: new Date(), lieu: { latitude: 36.81, longitude: 10.18 }, dateEvenement: new Date(), photos: [] }
   ];
   let capturedFilter;
   let capturedLimit;
@@ -65,10 +67,12 @@ test('Map search applies MongoDB bounding-box and status filters', async (t) => 
 
   assert.equal(capturedFilter.statut, 'ACTIVE');
   assert.equal(capturedFilter.isDeleted, false);
+  assert.equal(capturedFilter.archivedAt, null);
   assert.deepEqual(capturedFilter['lieu.latitude'], { $type: 'number', $gte: 36.80, $lte: 36.83 });
   assert.deepEqual(capturedFilter['lieu.longitude'], { $type: 'number', $gte: 10.17, $lte: 10.20 });
   assert.equal(capturedLimit, 100);
   assert.equal(result.length, 5);
+  assert.equal(result.some((item) => item.titre === 'Archived'), false);
   assert.equal(result.every((item) => item.lieu.latitude !== null && item.lieu.longitude !== null), true);
   assert.equal(JSON.stringify(result).includes('declarantId'), false);
 

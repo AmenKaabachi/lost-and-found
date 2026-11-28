@@ -4,8 +4,9 @@ import Categorie from '../../models/Categorie.js';
 import RechercheEnregistree from '../../models/RechercheEnregistree.js';
 import Notification from '../../models/Notification.js';
 import logger from '../../errors/logging/logger.js';
+import { sendSavedSearchMatchEmail } from '../email.js';
 import { translations, defaultLocale } from '../../errors/localization/translation.js';
-import { StatutDeclaration } from '../../models/enums.js';
+import { StatutDeclaration, StatutUtilisateur } from '../../models/enums.js';
 import {
   buildKeywordRegex,
   buildPartialMatchRegex,
@@ -406,6 +407,7 @@ export const searchDeclarationsOnMap = async (query = {}) => {
   const mongoFilter = {
     statut: StatutDeclaration.ACTIVE,
     isDeleted: false,
+    archivedAt: null,
     'lieu.latitude': {
       $type: 'number',
       $gte: Number(normalizedQuery.minLat),
@@ -626,17 +628,27 @@ const removeEmptyFilters = (filters = {}) => Object.fromEntries(
 );
 
 export const notifySavedSearchMatches = async (declaration) => {
+  if (
+    declaration.statut !== StatutDeclaration.ACTIVE
+    || declaration.isDeleted
+    || declaration.archivedAt
+  ) {
+    return;
+  }
+
   try {
     const savedSearches = await RechercheEnregistree.find({ alerteEmail: true })
+      .populate('utilisateurId', 'prenom email emailVerifie statut notificationsEmail')
       .limit(ALERT_SEARCHES_LIMIT)
       .lean();
     const fallback = translations[defaultLocale];
     const notifiedUsers = new Set();
 
     for (const savedSearch of savedSearches) {
-      const userId = String(savedSearch.utilisateurId);
+      const owner = savedSearch.utilisateurId;
+      const userId = String(owner?._id ?? '');
 
-      if (notifiedUsers.has(userId) || userId === String(declaration.declarantId)) continue;
+      if (!userId || notifiedUsers.has(userId) || userId === String(declaration.declarantId)) continue;
 
       const matchesSearch = await Declaration.exists({
         _id: declaration._id,
@@ -648,7 +660,7 @@ export const notifySavedSearchMatches = async (declaration) => {
       notifiedUsers.add(userId);
 
       const alreadyNotified = await Notification.exists({
-        destinataireId: savedSearch.utilisateurId,
+        destinataireId: owner._id,
         type: SAVED_SEARCH_MATCH,
         referenceId: declaration._id
       });
@@ -656,12 +668,31 @@ export const notifySavedSearchMatches = async (declaration) => {
       if (alreadyNotified) continue;
 
       await Notification.create({
-        destinataireId: savedSearch.utilisateurId,
+        destinataireId: owner._id,
         type: SAVED_SEARCH_MATCH,
         titre: fallback.savedSearchMatchTitle,
         contenu: fallback.savedSearchMatchBody(declaration.titre),
         referenceId: declaration._id,
         referenceType: 'Declaration'
+      });
+      notifiedUsers.add(userId);
+
+      if (
+        owner.notificationsEmail === false
+        || !owner.emailVerifie
+        || owner.statut !== StatutUtilisateur.ACTIF
+        || !owner.email
+      ) {
+        continue;
+      }
+
+      await sendSavedSearchMatchEmail({
+        to: owner.email,
+        name: owner.prenom,
+        savedSearchName: savedSearch.nom,
+        declarationTitle: declaration.titre,
+        locale: defaultLocale,
+        idempotencyKey: `saved-search-match/${savedSearch._id}/${declaration._id}`
       });
     }
   } catch (error) {

@@ -119,7 +119,11 @@ export const translations = {
       suspendedGreeting: (name) => `Hello ${name},`,
       suspendedBody: 'Your Lost & Found account has been suspended.',
       suspendedReason: (motif) => `Reason: ${motif}`,
-      suspendedFooter: 'For more information, contact the Lost & Found office.'
+      suspendedFooter: 'For more information, contact the Lost & Found office.',
+      savedSearchMatchSubject: 'A saved search found a matching declaration',
+      savedSearchMatchGreeting: (name) => `Hello ${name},`,
+      savedSearchMatchBody: (searchName, title) => `The declaration “${title}” matches your saved search “${searchName}”.`,
+      savedSearchMatchFooter: 'You received this message because email alerts are enabled for this saved search.'
     },
 
     // (Réservé pour la vérification par lien — non utilisé par email.js actuellement)
@@ -240,7 +244,11 @@ export const translations = {
       suspendedGreeting: (name) => `Bonjour ${name},`,
       suspendedBody: 'Votre compte Lost & Found a été suspendu.',
       suspendedReason: (motif) => `Motif : ${motif}`,
-      suspendedFooter: 'Pour plus d\'informations, contactez le bureau d\'objets trouvés.'
+      suspendedFooter: 'Pour plus d\'informations, contactez le bureau d\'objets trouvés.',
+      savedSearchMatchSubject: 'Une recherche enregistrée a trouvé une déclaration correspondante',
+      savedSearchMatchGreeting: (name) => `Bonjour ${name},`,
+      savedSearchMatchBody: (searchName, title) => `La déclaration « ${title} » correspond à votre recherche enregistrée « ${searchName} ».`,
+      savedSearchMatchFooter: 'Vous recevez ce message car les alertes par email sont activées pour cette recherche enregistrée.'
     },
 
     verificationSuccess: 'Email vérifié avec succès',
@@ -360,7 +368,11 @@ export const translations = {
       suspendedGreeting: (name) => `مرحباً ${name}،`,
       suspendedBody: 'تم تعليق حسابك على منصة المفقودات والموجودات.',
       suspendedReason: (motif) => `السبب: ${motif}`,
-      suspendedFooter: 'لمزيد من المعلومات، اتصل بمكتب المفقودات.'
+      suspendedFooter: 'لمزيد من المعلومات، اتصل بمكتب المفقودات.',
+      savedSearchMatchSubject: 'عثر بحثك المحفوظ على إعلان مطابق',
+      savedSearchMatchGreeting: (name) => `مرحباً ${name}،`,
+      savedSearchMatchBody: (searchName, title) => `الإعلان « ${title} » يطابق بحثك المحفوظ « ${searchName} ».`,
+      savedSearchMatchFooter: 'تلقيت هذه الرسالة لأن تنبيهات البريد الإلكتروني مفعلة لهذا البحث المحفوظ.'
     },
 
     verificationSuccess: 'تم التحقق من البريد الإلكتروني بنجاح',

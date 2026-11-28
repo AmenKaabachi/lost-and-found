@@ -338,7 +338,11 @@ const stubAlertModels = ({ savedSearches = [], existingNotification = false, mat
 
   RechercheEnregistree.find = (filter) => {
     calls.savedSearchFilter = filter;
-    return { limit() { return this; }, lean: async () => savedSearches };
+    return {
+      populate() { return this; },
+      limit() { return this; },
+      lean: async () => savedSearches
+    };
   };
   Declaration.exists = async (filter) => {
     calls.existsFilters.push(filter);
@@ -363,14 +367,22 @@ const stubAlertModels = ({ savedSearches = [], existingNotification = false, mat
 
 const newDeclaration = { _id: 'decl-1', declarantId: 'author-1', titre: 'Green wallet', statut: 'ACTIVE' };
 const emptyFilters = { type: null, q: null, categorie: null, couleur: null, marque: null, lieu: null, zoneCampus: null, dateDebut: null, dateFin: null, lat: null, lng: null, radius: null, sort: null };
+const alertOwner = (id) => ({
+  _id: id,
+  email: 'member@example.com',
+  prenom: 'Member',
+  emailVerifie: false,
+  statut: 'ACTIF',
+  notificationsEmail: true
+});
 
 test('Saved search alert notifies each matching owner once and skips the author', async (t) => {
   const { calls, restore } = stubAlertModels({
     savedSearches: [
-      { utilisateurId: 'user-1', filtres: { ...emptyFilters, type: 'PERDU', q: 'wallet' } },
-      { utilisateurId: 'user-1', filtres: { ...emptyFilters, couleur: 'vert' } },
-      { utilisateurId: 'user-2', filtres: { ...emptyFilters, type: 'TROUVE' } },
-      { utilisateurId: 'author-1', filtres: { ...emptyFilters, type: 'PERDU' } }
+      { _id: 'saved-1', nom: 'Wallet', utilisateurId: alertOwner('user-1'), filtres: { ...emptyFilters, type: 'PERDU', q: 'wallet' } },
+      { _id: 'saved-2', nom: 'Green items', utilisateurId: alertOwner('user-1'), filtres: { ...emptyFilters, couleur: 'vert' } },
+      { _id: 'saved-3', nom: 'Found items', utilisateurId: alertOwner('user-2'), filtres: { ...emptyFilters, type: 'TROUVE' } },
+      { _id: 'saved-4', nom: 'Own items', utilisateurId: alertOwner('author-1'), filtres: { ...emptyFilters, type: 'PERDU' } }
     ],
     matches: (filter) => filter.type !== 'TROUVE'
   });
@@ -398,7 +410,7 @@ test('Saved search alert notifies each matching owner once and skips the author'
 
 test('Saved search alert does not duplicate an existing notification', async (t) => {
   const { calls, restore } = stubAlertModels({
-    savedSearches: [{ utilisateurId: 'user-1', filtres: { ...emptyFilters, type: 'PERDU' } }],
+    savedSearches: [{ _id: 'saved-1', nom: 'Wallet', utilisateurId: alertOwner('user-1'), filtres: { ...emptyFilters, type: 'PERDU' } }],
     existingNotification: true
   });
   t.after(restore);
@@ -427,7 +439,11 @@ test('Declaration hook triggers alerts only when a declaration becomes ACTIVE', 
 
   RechercheEnregistree.find = () => {
     alertRuns += 1;
-    return { limit() { return this; }, lean: async () => [] };
+    return {
+      populate() { return this; },
+      limit() { return this; },
+      lean: async () => []
+    };
   };
   Declaration.collection.insertOne = async () => ({ acknowledged: true });
   Declaration.collection.updateOne = async () => ({ acknowledged: true, matchedCount: 1, modifiedCount: 1 });

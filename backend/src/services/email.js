@@ -13,6 +13,14 @@ const getEmailMessages = (locale) => {
   return messages[resolvedLocale].email;
 };
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+})[character]);
+
 /**
  * Wrapper générique autour de resend.emails.send()
  * - idempotencyKey évite les doublons en cas de retry réseau
@@ -140,5 +148,36 @@ export async function sendSuspendedEmail({ to, name, motif, locale = 'en' }) {
     html,
     idempotencyKey: `suspended/${to}/${Date.now()}`,
     tag: 'suspended'
+  });
+}
+
+export async function sendSavedSearchMatchEmail({
+  to,
+  name,
+  savedSearchName,
+  declarationTitle,
+  locale = 'en',
+  idempotencyKey
+}) {
+  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
+  const m = getEmailMessages(resolvedLocale);
+  const direction = resolvedLocale === 'ar' ? 'rtl' : 'ltr';
+  const lang = resolvedLocale;
+
+  const html = `
+    <div lang="${lang}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+      <h2 style="margin-bottom: 8px;">${m.savedSearchMatchSubject}</h2>
+      <p>${m.savedSearchMatchGreeting(escapeHtml(name))}</p>
+      <p>${m.savedSearchMatchBody(escapeHtml(savedSearchName), escapeHtml(declarationTitle))}</p>
+      <p style="font-size: 12px; color: #666;">${m.savedSearchMatchFooter}</p>
+    </div>
+  `;
+
+  return sendWithResend({
+    to,
+    subject: m.savedSearchMatchSubject,
+    html,
+    idempotencyKey,
+    tag: 'saved-search-match'
   });
 }

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Initial scaffold for the LOST & FOUND campus platform",
   "type": "module",
-  "main": "backend/src/server.js",
+  "main": "backend/server.js",
   "scripts": {
     "start": "npm --prefix backend start",
     "dev": "npm --prefix backend run dev",

@@ -69,8 +69,8 @@ copy .env.example backend\.env
 
 On macOS/Linux, use `cp .env.example backend/.env` instead of `copy`.
 
-Configure `MONGO_URI` and `JWT_SECRET` in `backend/.env`. `RESEND_API_KEY` is
-optional; without it, email delivery is disabled. Never commit real credentials.
+Configure `MONGO_URI` with your MongoDB Atlas connection string and set the
+JWT and Resend credentials in `backend/.env`. Never commit real credentials.
 
 ## Run the backend
 

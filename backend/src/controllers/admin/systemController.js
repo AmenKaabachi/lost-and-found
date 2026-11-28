@@ -25,7 +25,6 @@ const toMB = (bytes) => Math.round((bytes / 1024 / 1024) * 10) / 10;
 export const getSystemHealth = asyncHandler(async (req, res) => {
   const m = adminMessages(req);
 
-  // 1. Base de données : état de la connexion + temps de réponse (ping)
   const database = {
     status: DB_STATES[mongoose.connection.readyState] || 'UNKNOWN',
     name: mongoose.connection.name || null,

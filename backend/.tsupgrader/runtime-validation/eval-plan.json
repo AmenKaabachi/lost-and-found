@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-11-28T17:34:20Z",
+  "generatedOnPlatform": "win32",
+  "projectType": "server",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "--test"
+      ],
+      "cwd": "C:\\Users\\israa\\Desktop\\binome3\\branche isra\\lost-and-found",
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "matching-benchmark",
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "scripts/benchmark-matching.js"
+      ],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "health-endpoint-200",
+      "kind": "http-probe",
+      "startCommand": "node",
+      "startArgs": [
+        "server.js"
+      ],
+      "env": {
+        "PORT": "3101"
+      },
+      "url": "http://localhost:3101/health",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}

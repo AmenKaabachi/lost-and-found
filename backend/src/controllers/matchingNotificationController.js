@@ -14,7 +14,7 @@ export const getMatchNotifications = asyncHandler(async (req, res) => {
   );
   const filter = {
     destinataireId: req.user._id,
-    referenceType: 'Correspondance'
+    referenceType: { $in: ['Correspondance', 'ConflitMatching'] }
   };
 
   if (req.query.lue !== undefined) {
@@ -38,7 +38,7 @@ export const getMatchNotifications = asyncHandler(async (req, res) => {
     Notification.countDocuments(filter),
     Notification.countDocuments({
       destinataireId: req.user._id,
-      referenceType: 'Correspondance',
+      referenceType: { $in: ['Correspondance', 'ConflitMatching'] },
       lue: false
     })
   ]);
@@ -66,7 +66,7 @@ export const markMatchNotificationRead = asyncHandler(async (req, res) => {
     {
       _id: req.params.id,
       destinataireId: req.user._id,
-      referenceType: 'Correspondance'
+      referenceType: { $in: ['Correspondance', 'ConflitMatching'] }
     },
     { $set: { lue: true } },
     { new: true }
@@ -87,7 +87,7 @@ export const markAllMatchNotificationsRead = asyncHandler(async (req, res) => {
   const result = await Notification.updateMany(
     {
       destinataireId: req.user._id,
-      referenceType: 'Correspondance',
+      referenceType: { $in: ['Correspondance', 'ConflitMatching'] },
       lue: false
     },
     { $set: { lue: true } }

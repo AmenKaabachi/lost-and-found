@@ -56,7 +56,7 @@ export const sendMatchMessage = asyncHandler(async (req, res) => {
     throw new AppError(
       409,
       ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
-      'La messagerie est accessible uniquement après acceptation des deux déclarants'
+      'La messagerie est accessible après acceptation des deux déclarants ou lorsqu’un déclarant accepte et l’autre est incertain'
     );
   }
 

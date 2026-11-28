@@ -1,0 +1,97 @@
+{
+  "planHash": "71e88c88e6f1cd01abc9f29beca43e08254df323c3d88c9fabd05a55f994e72a",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-28T19:50:26.6170041Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "TAP version 13\r\n# 1. V\u00E9rification du service NLP...\r\n# Service disponible : ok\r\n# Mod\u00E8le charg\u00E9 : sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\r\n# 2. Test de comparaison s\u00E9mantique...\r\n# R\u00E9sultat de la comparaison :\r\n# Similarit\u00E9 : 0.7355\r\n# Pourcentage : 73.55%\r\n# Mod\u00E8le : sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\r\n# Subtest: backend\\\\scripts\\\\test-nlp.js\r\nok 1 - backend\\\\scripts\\\\test-nlp.js\r\n  ---\r\n  duration_ms: 215.5406\r\n  type: \u0027test\u0027\r\n  ...\r\n# Calcul du score de correspondance...\r\n# {\r\n#   \u0022score\u0022: 93.22,\r\n#   \u0022confidence\u0022: \u0022HIGH\u0022,\r\n#   \u0022method\u0022: \u0022AUTO_NLP\u0022,\r\n#   \u0022model\u0022: \u0022sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\u0022,\r\n#   \u0022availableWeight\u0022: 100,\r\n#   \u0022breakdown\u0022: {\r\n#     \u0022semantic\u0022: {\r\n#       \u0022score\u0022: 87.15,\r\n#       \u0022initialWeight\u0022: 45,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 39.22\r\n#     },\r\n#     \u0022category\u0022: {\r\n#       \u0022score\u0022: 100,\r\n#       \u0022initialWeight\u0022: 15,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 15\r\n#     },\r\n#     \u0022attributes\u0022: {\r\n#       \u0022score\u0022: 100,\r\n#       \u0022initialWeight\u0022: 15,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 15\r\n#     },\r\n#     \u0022date\u0022: {\r\n#       \u0022score\u0022: 100,\r\n#       \u0022initialWeight\u0022: 10,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 10\r\n#     },\r\n#     \u0022location\u0022: {\r\n#       \u0022score\u0022: 100,\r\n#       \u0022initialWeight\u0022: 10,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 10\r\n#     },\r\n#     \u0022profile\u0022: {\r\n#       \u0022score\u0022: 80,\r\n#       \u0022initialWeight\u0022: 5,\r\n#       \u0022available\u0022: true,\r\n#       \u0022contribution\u0022: 4\r\n#     }\r\n#   },\r\n#   \u0022degradedCriteria\u0022: []\r\n# }\r\n# --- R\u00E9sum\u00E9 ---\r\n# Score global : 93.22%\r\n# Niveau de confiance : HIGH\r\n# Score du profil : 80\r\n# Poids disponible : 100%\r\n# Subtest: backend\\\\scripts\\\\test-scoring.js\r\nok 2 - backend\\\\scripts\\\\test-scoring.js\r\n  ---\r\n  duration_ms: 948.41\r\n  type: \u0027test\u0027\r\n  ...\r\n# {\u0022level\u0022:40,\u0022time\u0022:1795895420457,\u0022pid\u0022:27504,\u0022hostname\u0022:\u0022ISSRA\u0022,\u0022msg\u0022:\u0022GEMINI_API_KEY non d\u00E9finie dans les variables d\u0027environnement. Mise en attente de la d\u00E9claration.\u0022}\r\n# Subtest: AI Moderation Service and Middleware\r\n    # Subtest: Gracefully sets EN_ATTENTE if GEMINI_API_KEY is missing\r\n    ok 1 - Gracefully sets EN_ATTENTE if GEMINI_API_KEY is missing\r\n      ---\r\n      duration_ms: 4.5868\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Middleware sets req.moderationResult and calls next() without throwing\r\n    ok 2 - Middleware sets req.moderationResult and calls next() without throwing\r\n      ---\r\n      duration_ms: 0.8695\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Middleware skips moderation when ADMIN modifies an existing declaration\r\n    ok 3 - Middleware skips moderation when ADMIN modifies an existing declaration\r\n      ---\r\n      duration_ms: 4.2506\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Simulates clean declaration approved by Gemini\r\n    ok 4 - Simulates clean declaration approved by Gemini\r\n      ---\r\n      duration_ms: 1.7162\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Simulates bad words in declaration text flagged by Gemini\r\n    ok 5 - Simulates bad words in declaration text flagged by Gemini\r\n      ---\r\n      duration_ms: 1.109\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Simulates inappropriate photo flagged by Gemini\r\n    ok 6 - Simulates inappropriate photo flagged by Gemini\r\n      ---\r\n      duration_ms: 0.6294\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Handles Gemini safety filter block (finishReason: SAFETY)\r\n    ok 7 - Handles Gemini safety filter block (finishReason: SAFETY)\r\n      ---\r\n      duration_ms: 1.6657\r\n      type: \u0027test\u0027\r\n      ...\r\n    # Subtest: Handles network error or timeout gracefully without rejecting request\r\n    ok 8 - Handles network error or timeout gracefully without rejecting request\r\n      ---\r\n      duration_ms: 0.9617\r\n      type: \u0027test\u0027\r\n      ...\r\n    1..8\r\nok 3 - AI Moderation Service and Middleware\r\n  ---\r\n  duration_ms: 18.0895\r\n  type: \u0027suite\u0027\r\n  ...\r\n# {\u0022level\u0022:40,\u0022time\u0022:1795895420461,\u0022pid\u0022:27504,\u0022hostname\u0022:\u0022ISSRA\u0022,\u0022msg\u0022:\u0022GEMINI_API_KEY non d\u00E9finie dans les variables d\u0027environnement. Mise en attente d\n\u2026[truncated]",
+        "durationMs": 1113,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "matching-benchmark",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "{\r\n  \u0022mode\u0022: \u0022synthetic-in-memory-no-database-writes\u0022,\r\n  \u0022nlp\u0022: {\r\n    \u0022available\u0022: true,\r\n    \u0022model\u0022: \u0022sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\u0022\r\n  },\r\n  \u0022settings\u0022: {\r\n    \u0022minimumMatchScore\u0022: 55,\r\n    \u0022highConfidenceThreshold\u0022: 80,\r\n    \u0022runsPerScenario\u0022: 5\r\n  },\r\n  \u0022summary\u0022: {\r\n    \u0022positiveAverageScore\u0022: 93.07,\r\n    \u0022negativeAverageScore\u0022: 45.97,\r\n    \u0022positiveNegativeGap\u0022: 47.1,\r\n    \u0022confusionAtMinimumThreshold\u0022: {\r\n      \u0022truePositive\u0022: 4,\r\n      \u0022falsePositive\u0022: 1,\r\n      \u0022trueNegative\u0022: 1,\r\n      \u0022falseNegative\u0022: 0\r\n    }\r\n  },\r\n  \u0022scenarios\u0022: [\r\n    {\r\n      \u0022name\u0022: \u0022fr-sac-a-dos\u0022,\r\n      \u0022language\u0022: \u0022fran\u00E7ais\u0022,\r\n      \u0022expected\u0022: \u0022positive\u0022,\r\n      \u0022score\u0022: 96.2,\r\n      \u0022predictedMatch\u0022: true,\r\n      \u0022confidence\u0022: \u0022HIGH\u0022,\r\n      \u0022semanticScore\u0022: 93.77,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 36.79868000000001,\r\n      \u0022p95Ms\u0022: 40.109699999999975,\r\n      \u0022minScore\u0022: 96.2,\r\n      \u0022maxScore\u0022: 96.2\r\n    },\r\n    {\r\n      \u0022name\u0022: \u0022ar-wallet\u0022,\r\n      \u0022language\u0022: \u0022arabe\u0022,\r\n      \u0022expected\u0022: \u0022positive\u0022,\r\n      \u0022score\u0022: 94.27,\r\n      \u0022predictedMatch\u0022: true,\r\n      \u0022confidence\u0022: \u0022HIGH\u0022,\r\n      \u0022semanticScore\u0022: 87.26,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 32.562939999999955,\r\n      \u0022p95Ms\u0022: 34.20629999999983,\r\n      \u0022minScore\u0022: 94.27,\r\n      \u0022maxScore\u0022: 94.27\r\n    },\r\n    {\r\n      \u0022name\u0022: \u0022en-headphones\u0022,\r\n      \u0022language\u0022: \u0022anglais\u0022,\r\n      \u0022expected\u0022: \u0022positive\u0022,\r\n      \u0022score\u0022: 92.73,\r\n      \u0022predictedMatch\u0022: true,\r\n      \u0022confidence\u0022: \u0022HIGH\u0022,\r\n      \u0022semanticScore\u0022: 83.85,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 42.184979999999996,\r\n      \u0022p95Ms\u0022: 70.40330000000017,\r\n      \u0022minScore\u0022: 92.73,\r\n      \u0022maxScore\u0022: 92.73\r\n    },\r\n    {\r\n      \u0022name\u0022: \u0022darija-phone\u0022,\r\n      \u0022language\u0022: \u0022darija/arabe\u0022,\r\n      \u0022expected\u0022: \u0022positive\u0022,\r\n      \u0022score\u0022: 89.08,\r\n      \u0022predictedMatch\u0022: true,\r\n      \u0022confidence\u0022: \u0022HIGH\u0022,\r\n      \u0022semanticScore\u0022: 75.73,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 35.711200000000055,\r\n      \u0022p95Ms\u0022: 44.03060000000005,\r\n      \u0022minScore\u0022: 89.08,\r\n      \u0022maxScore\u0022: 89.08\r\n    },\r\n    {\r\n      \u0022name\u0022: \u0022negative-different-phones\u0022,\r\n      \u0022language\u0022: \u0022fran\u00E7ais\u0022,\r\n      \u0022expected\u0022: \u0022negative\u0022,\r\n      \u0022score\u0022: 69.17,\r\n      \u0022predictedMatch\u0022: true,\r\n      \u0022confidence\u0022: \u0022MEDIUM\u0022,\r\n      \u0022semanticScore\u0022: 71.49,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 37.656760000000034,\r\n      \u0022p95Ms\u0022: 47.410500000000184,\r\n      \u0022minScore\u0022: 69.17,\r\n      \u0022maxScore\u0022: 69.17\r\n    },\r\n    {\r\n      \u0022name\u0022: \u0022negative-unrelated-objects\u0022,\r\n      \u0022language\u0022: \u0022anglais/fran\u00E7ais\u0022,\r\n      \u0022expected\u0022: \u0022negative\u0022,\r\n      \u0022score\u0022: 22.77,\r\n      \u0022predictedMatch\u0022: false,\r\n      \u0022confidence\u0022: \u0022LOW\u0022,\r\n      \u0022semanticScore\u0022: 39.49,\r\n      \u0022nlpAvailable\u0022: true,\r\n      \u0022averageMs\u0022: 32.226980000000005,\r\n      \u0022p95Ms\u0022: 33.878799999999956,\r\n      \u0022minScore\u0022: 22.77,\r\n      \u0022maxScore\u0022: 22.77\r\n    }\r\n  ],\r\n  \u0022conflictScenarios\u0022: {\r\n    \u0022equalScoresKeepConflictOpen\u0022: true,\r\n    \u0022uniqueQualifiedBestResumesProposals\u0022: true,\r\n    \u0022userDisagreementStaysOpen\u0022: true,\r\n    \u0022belowThresholdScore\u0022: 22.77,\r\n    \u0022belowThresholdCancels\u0022: true\r\n  },\r\n  \u0022scaling\u0022: [\r\n    {\r\n      \u0022candidates\u0022: 1,\r\n      \u0022totalMs\u0022: 32.59230000000002,\r\n      \u0022averageMsPerCandidate\u0022: 32.59230000000002\r\n    },\r\n    {\r\n      \u0022candidates\u0022: 5,\r\n      \u0022totalMs\u0022: 164.4019000000003,\r\n      \u0022averageMsPerCandidate\u0022: 32.88038000000006\r\n    },\r\n    {\r\n      \u0022candidates\u0022: 10,\r\n      \u0022totalMs\u0022: 337.3615,\r\n      \u0022averageMsPerCandidate\u0022: 33.736149999999995\r\n    },\r\n    {\r\n      \u0022candidates\u0022: 20,\r\n      \u0022totalMs\u0022: 648.4476,\r\n      \u0022averageMsPerCandidate\u0022: 32.42238\r\n    }\r\n  ]\r\n}\r\n",
+        "durationMs": 3259
+      },
+      {
+        "name": "health-endpoint-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n{\u0022status\u0022:\u0022ok\u0022}\n--- server output ---\n\u2705 MongoDB Atlas Connected\r\n{\u0022level\u0022:30,\u0022time\u0022:1795895426281,\u0022pid\u0022:24304,\u0022hostname\u0022:\u0022ISSRA\u0022,\u0022msg\u0022:\u0022Server running on port 3101\u0022}\r\n",
+        "durationMs": 2082
+      }
+    ],
+    "executions": [
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "args": [
+          "--test"
+        ],
+        "cwd": "C:\\Users\\israa\\Desktop\\binome3\\branche isra\\lost-and-found",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "matching-benchmark",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "args": [
+          "scripts/benchmark-matching.js"
+        ],
+        "cwd": "C:\\Users\\israa\\Desktop\\binome3\\branche isra\\lost-and-found\\backend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "health-endpoint-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "args": [
+          "server.js"
+        ],
+        "cwd": "C:\\Users\\israa\\Desktop\\binome3\\branche isra\\lost-and-found\\backend",
+        "env": {
+          "PORT": "3101"
+        },
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

@@ -43,12 +43,12 @@ const informationSupplementaireSchema = new mongoose.Schema({
   }
 }, { _id: true });
 
-// Historique des relances du matching par l'administration
+// Historique des relances du matching, manuelles ou automatiques
 const relanceSchema = new mongoose.Schema({
   adminId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Utilisateur',
-    required: true
+    default: null
   },
 
   dateRelance: {

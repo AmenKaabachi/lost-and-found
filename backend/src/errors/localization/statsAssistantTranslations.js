@@ -1,5 +1,5 @@
 // Messages de l'assistant statistiques en langage naturel (binôme 4) en en / fr / ar.
-// Les réponses sont construites par notre code (jamais par l'IA).
+
 const listeFiltres = (f, t) => {
   const morceaux = [];
   if (f.type) morceaux.push(`${t.type}: ${f.type}`);

@@ -394,8 +394,7 @@ export const dismissReport = asyncHandler(async (req, res) => {
     notifFr.notifReportDismissedBody,
   );
 
-  // Plus : si c'était le dernier signalement d'une déclaration masquée automatiquement,
-  // elle redevient visible (la fiche : « conserver la déclaration active »)
+ 
   const declarationReactivee = await reactiverSiMasquageAuto(
     signalement.declarationId,
     req.user._id,

@@ -735,3 +735,15 @@ export const markAllNotificationsAsRead = async (userId) => {
 
   return result.modifiedCount;
 };
+
+
+// 15. Saved Search Duplicates
+const SAVED_FILTER_KEYS = [
+  'type', 'q', 'categorie', 'couleur', 'marque', 'lieu', 'zoneCampus',
+  'dateDebut', 'dateFin', 'lat', 'lng', 'radius', 'sort'
+];
+
+export const findDuplicateSavedSearch = ({ userId, filtres }) => RechercheEnregistree.exists({
+  utilisateurId: userId,
+  ...Object.fromEntries(SAVED_FILTER_KEYS.map((key) => [`filtres.${key}`, filtres[key] ?? null]))
+});

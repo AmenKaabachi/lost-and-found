@@ -15,7 +15,8 @@ import {
   deleteSavedSearch as deleteSavedSearchService,
   listSearchNotifications as listSearchNotificationsService,
   markNotificationAsRead as markNotificationAsReadService,
-  markAllNotificationsAsRead as markAllNotificationsAsReadService
+  markAllNotificationsAsRead as markAllNotificationsAsReadService,
+  findDuplicateSavedSearch as findDuplicateSavedSearchService
 } from '../../services/search/declarationSearchService.js';
 // 2. Controller Functions
 export const searchDeclarations = asyncHandler(async (req, res) => {
@@ -87,6 +88,12 @@ export const createSavedSearch = asyncHandler(async (req, res) => {
     });
   }
 
+  const duplicate = await findDuplicateSavedSearchService({ userId: req.user._id, filtres });
+
+  if (duplicate) {
+    throw new AppError(409, ERROR_CODES.CONFLICT, m.savedSearchAlreadyExists);
+  }
+  
   const savedSearch = await createSavedSearchService({
     userId: req.user._id,
     nom,

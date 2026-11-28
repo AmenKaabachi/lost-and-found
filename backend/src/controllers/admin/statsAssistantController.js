@@ -10,7 +10,7 @@ export const ask = asyncHandler(async (req, res) => {
   const m = statsAssistantMessages(req);
   const resultat = await repondreQuestion(req.body.question);
 
-  // Phrase de réponse construite par NOTRE code, dans la langue demandée
+  
   let reponse;
   if (resultat.comprehension.intention === Intention.HORS_SUJET) reponse = m.horsSujet;
   else if (resultat.comprehension.intention === Intention.COMPTER) reponse = m.compter(resultat.resultat);

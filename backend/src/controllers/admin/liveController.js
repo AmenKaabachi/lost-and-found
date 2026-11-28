@@ -6,8 +6,7 @@ const MESSAGES_LIMITE = {
   ar: 'عدد كبير جداً من الاتصالات بلوحة التحكم المباشرة، حاول لاحقاً'
 };
 
-// ─── GET /api/admin/live (ADMIN / SUPER_ADMIN) ───────────
-// Flux Server-Sent Events : la réponse ne se termine pas, les événements arrivent en direct.
+
 export const live = async (req, res, next) => {
   try {
     const ouvert = await ouvrirFlux(req, res);

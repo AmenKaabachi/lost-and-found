@@ -9,9 +9,7 @@ const traduire = (resultat, m) => ({
   alertes: resultat.alertes.map((a) => ({ ...a, message: m[a.code](a.details) }))
 });
 
-// ─── GET /api/admin/security/alerts ──────────────────────
-// Analyse en lecture seule : ne notifie personne.
-// Query (optionnelle) : heures, fenetreMinutes, seuilRafale, seuilComptes, seuilSignaleur, seuilRejets
+
 export const getAlerts = asyncHandler(async (req, res) => {
   const m = securityMessages(req);
   const resultat = await detecterAlertes(req.query);

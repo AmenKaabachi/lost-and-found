@@ -11,6 +11,9 @@ import {
 } from '../models/enums.js';
 
 import { relaunchConflictMatching } from '../modules/matching/conflictRelaunchService.js';
+import {
+  notifyConflictInformationRequested
+} from '../modules/matching/conflictAutomationService.js';
 
 import { AppError } from '../errors/core/AppError.js';
 import { ERROR_CODES } from '../errors/core/errorCodes.js';
@@ -120,6 +123,7 @@ const handleRelaunchError = (error) => {
 
   if (
     message.includes('déjà résolu') ||
+    message.includes('déjà en cours de réévaluation') ||
     message.includes('doivent recevoir une réponse') ||
     message.includes('ne contient aucune correspondance')
   ) {
@@ -217,6 +221,13 @@ export const requestAdditionalInformation = asyncHandler(
         'Ce conflit est déjà résolu'
       );
     }
+    if (conflict.statut === StatutConflitMatching.EN_REEVALUATION) {
+      throw new AppError(
+        409,
+        ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
+        'Ce conflit est en cours de réévaluation'
+      );
+    }
 
     const { destinataireId, question } = req.body || {};
 
@@ -293,6 +304,8 @@ export const requestAdditionalInformation = asyncHandler(
       conflict.informationsSupplementaires[
         conflict.informationsSupplementaires.length - 1
       ];
+
+    await notifyConflictInformationRequested(conflict, information);
 
     await createConflictAudit(
       req.user._id,
@@ -388,20 +401,51 @@ export const respondToInformationRequest = asyncHandler(
       );
     }
 
-    information.reponse = cleanResponse;
-    information.dateReponse = new Date();
-
-    const allAnswered = conflict.informationsSupplementaires.every(
-      (item) =>
-        typeof item.reponse === 'string' &&
-        item.reponse.trim().length > 0
+    const dateReponse = new Date();
+    const responseUpdate = await ConflitMatching.updateOne(
+      {
+        _id: conflict._id,
+        statut: { $ne: StatutConflitMatching.RESOLU },
+        informationsSupplementaires: {
+          $elemMatch: {
+            _id: information._id,
+            destinataireId: req.user._id,
+            reponse: { $in: [null, ''] }
+          }
+        }
+      },
+      {
+        $set: {
+          'informationsSupplementaires.$.reponse': cleanResponse,
+          'informationsSupplementaires.$.dateReponse': dateReponse
+        }
+      }
     );
 
-    if (allAnswered) {
-      conflict.statut = StatutConflitMatching.EN_ATTENTE;
+    if (responseUpdate.modifiedCount !== 1) {
+      throw new AppError(
+        409,
+        ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
+        'Vous avez déjà répondu à cette demande ou le conflit a changé d’état'
+      );
     }
 
-    await conflict.save();
+    const updatedConflict = await ConflitMatching.findById(conflict._id)
+      .select('informationsSupplementaires');
+    if (!updatedConflict) {
+      throw new AppError(
+        404,
+        ERROR_CODES.RESOURCE_NOT_FOUND,
+        'Conflit introuvable après l’enregistrement de la réponse'
+      );
+    }
+
+    const allAnswered = updatedConflict.informationsSupplementaires.length > 0 &&
+      updatedConflict.informationsSupplementaires.every(
+        (item) =>
+          typeof item.reponse === 'string' &&
+          item.reponse.trim().length > 0
+      );
 
     await createConflictAudit(
       req.user._id,
@@ -413,14 +457,33 @@ export const respondToInformationRequest = asyncHandler(
       }
     );
 
+    let reevaluation = null;
+    if (allAnswered) {
+      try {
+        reevaluation = await relaunchConflictMatching(
+          conflict._id,
+          null,
+          'Réévaluation automatique après réception de toutes les réponses',
+          { automatic: true }
+        );
+      } catch (error) {
+        handleRelaunchError(error);
+      }
+    }
+
     return sendSuccess(
       res,
       {
         conflictId: conflict._id,
-        information,
-        allAnswered
+        information: updatedConflict.informationsSupplementaires.id(
+          req.params.informationId
+        ),
+        allAnswered,
+        reevaluation
       },
-      'Votre réponse a été enregistrée'
+      allAnswered
+        ? 'Votre réponse a été enregistrée et le recalcul automatique a été lancé'
+        : 'Votre réponse a été enregistrée'
     );
   }
 );
@@ -479,5 +542,58 @@ export const relaunchConflict = asyncHandler(async (req, res) => {
     res,
     result,
     'Le recalcul du conflit est terminé'
+  );
+});
+
+/**
+ * PATCH /api/matching/conflicts/:id/resolve
+ *
+ * Clôture administrative sans attribuer automatiquement l'objet.
+ */
+export const resolveConflict = asyncHandler(async (req, res) => {
+  requireAdmin(req.user);
+  const conflict = await loadConflict(req.params.id);
+
+  if (
+    [
+      StatutConflitMatching.RESOLU,
+      StatutConflitMatching.EN_REEVALUATION
+    ].includes(conflict.statut)
+  ) {
+    throw new AppError(
+      409,
+      ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
+      conflict.statut === StatutConflitMatching.RESOLU
+        ? 'Ce conflit est déjà résolu'
+        : 'Ce conflit est en cours de réévaluation'
+    );
+  }
+
+  const commentaire = req.body?.commentaire?.trim();
+  if (!commentaire) {
+    throw new AppError(
+      400,
+      ERROR_CODES.VALIDATION_ERROR,
+      'Un commentaire de clôture est obligatoire'
+    );
+  }
+
+  conflict.statut = StatutConflitMatching.RESOLU;
+  conflict.traiteParId = req.user._id;
+  conflict.dateResolution = new Date();
+  conflict.commentaireResolution = commentaire;
+  await conflict.save();
+
+  await createConflictAudit(
+    req.user._id,
+    'RESOLUTION_CONFLIT_MATCHING',
+    conflict._id,
+    { commentaire }
+  );
+
+  return sendSuccess(
+    res,
+    conflict,
+    'Conflit clôturé. Aucune correspondance n’a été déclarée gagnante.'
   );
 });

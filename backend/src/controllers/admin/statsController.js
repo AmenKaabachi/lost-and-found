@@ -5,7 +5,6 @@ import { asyncHandler } from '../../errors/middleware/asyncHandler.js';
 import { statsMessages } from '../../errors/localization/statsTranslations.js';
 import { computeOverview, computeCategories, computeEvolution } from '../../services/admin/statsService.js';
 
-// ─── GET /api/admin/stats/overview ───────────────────────
 export const getOverview = asyncHandler(async (req, res) => {
   const data = await computeOverview(req.query);
   sendSuccess(res, data, statsMessages(req).overviewFetched);

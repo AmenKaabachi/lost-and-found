@@ -4,8 +4,7 @@ import { sendSuccess } from '../../errors/core/responseHelpers.js';
 import { asyncHandler } from '../../errors/middleware/asyncHandler.js';
 import { superAdminMessages } from '../../errors/localization/superAdminTranslations.js';
 
-// ─── GET /api/admin/logs (SUPER_ADMIN) ───────────────────
-// Query : adminId, action, typeEntite, startDate, endDate, page, limit
+
 export const getLogs = asyncHandler(async (req, res) => {
   const m = superAdminMessages(req);
   const { adminId, action, typeEntite, startDate, endDate, page, limit } = req.query;

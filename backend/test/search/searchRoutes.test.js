@@ -14,6 +14,7 @@ import { localeMiddleware } from '../../src/errors/localization/localeMiddleware
 
 // 2. Test Setup
 process.env.NODE_ENV = 'test';
+RechercheEnregistree.exists = async () => null;
 const listen = (app) => new Promise((resolve) => {
   const server = app.listen(0, '127.0.0.1', () => resolve(server));
 });
@@ -1516,4 +1517,48 @@ test('Notification limiters are separate from the other search limiters', async 
   assert.equal((await fetch(`${baseUrl}/api/search/saved`, { headers })).status, 200);
   assert.equal((await fetch(`${baseUrl}/api/search/recent`, { headers })).status, 200);
   assert.equal((await fetch(`${baseUrl}/api/search/notifications/read-all`, { method: 'PATCH', headers })).status, 200);
+});
+
+// 11. Duplicate Saved Search Tests
+test('Saving the same search twice is rejected with a localized conflict', async (t) => {
+  const { callInAllLanguages, close } = await startLocalizationApp();
+  const originalExists = RechercheEnregistree.exists;
+  const originalCreate = RechercheEnregistree.create;
+  let existsFilter;
+  let createdCount = 0;
+
+  RechercheEnregistree.exists = async (filter) => {
+    existsFilter = filter;
+    return { _id: 'saved-1' };
+  };
+  RechercheEnregistree.create = async () => {
+    createdCount += 1;
+    return { toObject: () => ({}) };
+  };
+  t.after(async () => {
+    RechercheEnregistree.exists = originalExists;
+    RechercheEnregistree.create = originalCreate;
+    await close();
+  });
+
+  const results = await callInAllLanguages('POST', '/saved', {
+    body: { nom: 'Mes clés', filtres: { q: 'clés', type: 'PERDU' } }
+  });
+
+  assert.equal(results.en.status, 409);
+  assert.equal(results.en.body.error.code, 'CONFLICT');
+  assertLocalized(results, {
+    en: 'You already saved this search',
+    fr: 'Vous avez déjà enregistré cette recherche',
+    ar: 'لقد قمت بحفظ هذا البحث من قبل'
+  });
+  assert.equal(createdCount, 0);
+
+  assert.equal(existsFilter.utilisateurId, OWNER_ID);
+  assert.equal(existsFilter['filtres.q'], 'clés');
+  assert.equal(existsFilter['filtres.type'], 'PERDU');
+  assert.equal(existsFilter['filtres.couleur'], null);
+  assert.equal(existsFilter['filtres.lat'], null);
+  assert.equal(existsFilter['filtres.sort'], 'date');
+  assert.equal('nom' in existsFilter, false);
 });

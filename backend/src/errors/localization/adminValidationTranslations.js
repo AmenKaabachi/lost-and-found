@@ -1,6 +1,5 @@
 // Messages de validation (zod) du module Administration (binôme 4) en en / fr / ar.
-// Dans adminRoutes.js, on écrit un CODE (ex. 'INVALID_ID') au lieu d'une phrase,
-// et validateAdmin.js le remplace par la phrase dans la langue de la requête.
+
 export const adminValidationTranslations = {
   en: {
     INVALID_ID: "Invalid ID format",

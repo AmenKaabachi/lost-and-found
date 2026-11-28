@@ -1,5 +1,4 @@
-// Messages du module Administration (binôme 4) en en / fr / ar.
-// Fichier séparé de translation.js pour éviter les conflits git avec les autres binômes.
+
 export const adminTranslations = {
   en: {
     // Système

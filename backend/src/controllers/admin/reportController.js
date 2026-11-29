@@ -14,6 +14,7 @@ import {
   adminTranslations,
 } from "../../errors/localization/adminTranslations.js";
 import { StatutSignalement, StatutDeclaration } from "../../models/enums.js";
+import { verifierEnArrierePlan } from "../../modules/admin/securityAlerts.js";
 
 // Un signalement "fermé" ne peut plus être modifié
 const STATUTS_FERMES = [StatutSignalement.TRAITE, StatutSignalement.REJETE];
@@ -241,6 +242,10 @@ export const createReport = asyncHandler(async (req, res) => {
 
   // Plus : masquage automatique au bout de 5 signalements
   const declarationMasquee = await masquerSiTropDeSignalements(declaration);
+
+  // Sécurité : cherche une rafale de signalements en arrière-plan
+  // (n'attend pas le résultat, et une erreur ne bloque jamais le signalement)
+  verifierEnArrierePlan();
 
   sendSuccess(
     res,

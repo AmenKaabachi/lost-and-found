@@ -7,6 +7,8 @@ import * as moderationController from "../controllers/admin/moderationController
 import * as statsController from "../controllers/admin/statsController.js";
 import * as logController from "../controllers/admin/logController.js";
 import * as adminNotificationController from "../controllers/admin/adminNotificationController.js";
+import * as securityController from "../controllers/admin/securityController.js";
+import { demarrerSurveillance } from "../modules/admin/securityAlerts.js";
 
 import { authMiddleware } from "../middlewares/auth.js";
 import { roleMiddleware } from "../middlewares/role.js";
@@ -242,5 +244,31 @@ router.patch(
   superAdminOnly,
   adminNotificationController.archiveNotification,
 );
+
+// ─── Sécurité : alertes automatiques (ADMIN / SUPER_ADMIN) ───
+// Réglages optionnels de la détection (valeurs par défaut dans securityAlerts.js)
+const reglagesSecurite = z.object({
+  heures: z.coerce.number().int().min(1).max(168).optional(),
+  fenetreMinutes: z.coerce.number().int().min(1).max(120).optional(),
+  seuilRafale: z.coerce.number().int().min(2).max(50).optional(),
+  seuilComptes: z.coerce.number().int().min(2).max(100).optional(),
+  seuilSignaleur: z.coerce.number().int().min(2).max(100).optional(),
+  seuilRejets: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+router.get(
+  "/security/alerts",
+  validateAdmin(reglagesSecurite, "query"),
+  securityController.getAlerts,
+);
+
+router.post(
+  "/security/scan",
+  validateAdmin(reglagesSecurite.default({})),
+  securityController.scan,
+);
+
+// Analyse automatique toutes les 15 minutes, même si aucun admin n'est connecté
+demarrerSurveillance();
 
 export default router;

@@ -29,7 +29,7 @@ router.post('/resend-verification-code', authLimiter, validateRequest(z.object({
 })), authController.resendVerificationCode);
 
 router.post('/login', authLimiter, validateRequest(z.object({
-  email: z.string().email().refine(v => /@(?:[a-z0-9-]+\.)*(?:manouba|rnu|uma)\.tn$/i.test(v), { message: 'Email institutionnel requis' }),
+  email: z.string().email().refine(v => /@(?:[a-z0-9-]+\.)*(?:manouba|u-manouba|rnu|uma)\.tn$/i.test(v), { message: 'Email institutionnel requis' }),
   password: z.string()
 })), authController.login);
 

@@ -7,12 +7,11 @@ import { authMiddleware } from '../middlewares/auth.js';
 import { MoyenTransport } from '../models/enums.js';
 
 const router = Router();
-const INSTITUTIONAL_DOMAIN = '';
 
 router.post('/register', authLimiter, validateRequest(z.object({
   nom: z.string().min(2),
   prenom: z.string().min(2),
-  email: z.string().email().refine(v => v.endsWith(INSTITUTIONAL_DOMAIN), { message: 'Email institutionnel requis' }),
+  email: z.string().email().refine(v => /@(?:[a-z0-9-]+\.)*(?:manouba|rnu|uma)\.tn$/i.test(v), { message: 'Email institutionnel requis' }),
   password: z.string().min(8),
   telephone: z.string().optional(),
   moyenTransport: z.nativeEnum(MoyenTransport).optional(),
@@ -30,7 +29,7 @@ router.post('/resend-verification-code', authLimiter, validateRequest(z.object({
 })), authController.resendVerificationCode);
 
 router.post('/login', authLimiter, validateRequest(z.object({
-  email: z.string().email().refine(v => v.endsWith(INSTITUTIONAL_DOMAIN), { message: 'Email institutionnel requis' }),
+  email: z.string().email().refine(v => /@(?:[a-z0-9-]+\.)*(?:manouba|rnu|uma)\.tn$/i.test(v), { message: 'Email institutionnel requis' }),
   password: z.string()
 })), authController.login);
 

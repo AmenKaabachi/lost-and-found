@@ -5,12 +5,22 @@ import openApiDocument from '../../src/docs/openapi.js';
 import authRoutes from '../../src/routes/authRoutes.js';
 import userRoutes from '../../src/routes/userRoutes.js';
 import declarationRoutes from '../../src/routes/declarationRoutes.js';
+import declarationMatchRoutes from '../../src/routes/declarationMatchRoutes.js';
+import matchRoutes from '../../src/routes/matchRoutes.js';
+import matchingAdminRoutes from '../../src/routes/matchingAdminRoutes.js';
+import matchingConflictRoutes from '../../src/routes/matchingConflictRoutes.js';
+import resolutionRoutes from '../../src/routes/resolutionRoutes.js';
 import searchRoutes from '../../src/routes/search/searchRoutes.js';
 
 const routeModules = [
   ['/api/auth', authRoutes],
   ['/api/users', userRoutes],
   ['/api/declarations', declarationRoutes],
+  ['/api/declarations', declarationMatchRoutes],
+  ['/api/matches', matchRoutes],
+  ['/api/admin/matches', matchingAdminRoutes],
+  ['/api/matching/conflicts', matchingConflictRoutes],
+  ['/api/resolutions', resolutionRoutes],
   ['/api/search', searchRoutes]
 ];
 
@@ -63,6 +73,24 @@ test('OpenAPI paths and methods match all registered API routers', () => {
   assert.equal('anyOf' in openApiDocument.components.schemas.UserProfile, true);
   assert.deepEqual(openApiDocument.paths['/api/auth/login'].post.security, []);
   assert.deepEqual(openApiDocument.paths['/api/search/suggestions'].get.security, [{ BearerAuth: [] }]);
+  assert.deepEqual(
+    openApiDocument.components.schemas.MatchingResponseRequest.required,
+    ['reponse']
+  );
+  assert.deepEqual(
+    openApiDocument.components.schemas.MatchingResponseRequest.properties.reponse.enum,
+    ['ACCEPTEE', 'REFUSEE', 'INCERTAINE']
+  );
+  assert.equal(
+    openApiDocument.components.schemas.MatchingSettingsWeights.required.length,
+    6
+  );
+  assert.equal(openApiDocument.components.schemas.MatchMessageRequest.properties.contenu.minLength, 1);
+  assert.equal(openApiDocument.components.schemas.MatchMessageRequest.properties.contenu.maxLength, 5000);
+  assert.equal(openApiDocument.components.schemas.MatchStatusRequest.properties.statut.enum.includes('VALIDEE'), false);
+  assert.match(openApiDocument.components.schemas.MatchingSettingsRequest.description, /sum to 100/);
+  assert.equal(openApiDocument.components.schemas.ConflictInformationRequest.properties.question.maxLength, 1000);
+  assert.equal(openApiDocument.components.schemas.ConflictInformationResponseRequest.properties.reponse.maxLength, 2000);
   assert.equal(
     openApiDocument.components.schemas.CreateSavedSearchRequest.properties.alerteEmail.type,
     'boolean'

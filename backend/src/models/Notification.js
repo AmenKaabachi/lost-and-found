@@ -8,11 +8,16 @@ const notificationSchema = new mongoose.Schema({
   referenceId: { type: mongoose.Schema.Types.ObjectId, default: null },
   referenceType: { type: String, default: null },
   informationId: { type: mongoose.Schema.Types.ObjectId, default: null },
-  lue: { type: Boolean, default: false }
+  lue: { type: Boolean, default: false },
+  // ── Ajouts binôme 4 (administration) : optionnels, null par défaut ──
+  emetteurId: { type: mongoose.Schema.Types.ObjectId, ref: 'Utilisateur', default: null },
+  audience: { type: String, enum: ['USERS', 'ADMINS', 'ALL', 'USER', null], default: null },
+  archivedAt: { type: Date, default: null }
 }, { timestamps: true });
 
 notificationSchema.index({ destinataireId: 1, lue: 1 });
 notificationSchema.index({ createdAt: -1 });
+notificationSchema.index({ audience: 1, type: 1 });
 notificationSchema.index(
   { destinataireId: 1, referenceId: 1, type: 1 },
   {

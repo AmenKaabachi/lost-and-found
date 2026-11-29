@@ -11,6 +11,9 @@ import matchingAdminRoutes from '../../src/routes/matchingAdminRoutes.js';
 import matchingConflictRoutes from '../../src/routes/matchingConflictRoutes.js';
 import resolutionRoutes from '../../src/routes/resolutionRoutes.js';
 import searchRoutes from '../../src/routes/search/searchRoutes.js';
+import adminRoutes from '../../src/routes/adminRoutes.js';
+import reportRoutes from '../../src/routes/reportRoutes.js';
+import notificationRoutes from '../../src/routes/notificationRoutes.js';
 import {
   boundedNumberQuery,
   objectIdParamsSchema,
@@ -26,7 +29,10 @@ const routeModules = [
   ['/api/admin/matches', matchingAdminRoutes],
   ['/api/matching/conflicts', matchingConflictRoutes],
   ['/api/resolutions', resolutionRoutes],
-  ['/api/search', searchRoutes]
+  ['/api/search', searchRoutes],
+  ['/api/admin', adminRoutes],
+  ['/api/declarations', reportRoutes],
+  ['/api/notifications', notificationRoutes]
 ];
 
 const normalizeRoutePath = (prefix, routePath) => {

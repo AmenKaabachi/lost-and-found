@@ -9,6 +9,9 @@ import resolutionRoutes from './resolutionRoutes.js';
 import matchingAdminRoutes from './matchingAdminRoutes.js';
 import declarationRoutes from './declarationRoutes.js';
 import searchRoutes from './search/searchRoutes.js';
+import adminRoutes from './adminRoutes.js';
+import reportRoutes from './reportRoutes.js';
+import notificationRoutes from './notificationRoutes.js';
 
 const router = Router();
 
@@ -21,5 +24,8 @@ router.use('/declarations', declarationMatchRouter);
 router.use('/users', userRoutes);
 router.use('/declarations', declarationRoutes);
 router.use('/search', searchRoutes);
+router.use('/admin', adminRoutes);
+router.use('/declarations', reportRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;

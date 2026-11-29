@@ -1,3 +1,5 @@
+import { binome4Tags, binome4Paths, binome4Schemas } from './binome4OpenApi.js';
+
 const schemaRef = (name) => ({ $ref: `#/components/schemas/${name}` });
 
 const successSchema = (data, additionalProperties = {}) => ({
@@ -117,9 +119,11 @@ const openApiDocument = {
     { name: 'Matching administration' },
     { name: 'Matching conflicts' },
     { name: 'Resolutions' },
-    { name: 'Search and exploration' }
+    { name: 'Search and exploration' },
+    ...binome4Tags
   ],
   paths: {
+    ...binome4Paths,
     '/health': {
       get: operation({
         summary: 'Check backend health',
@@ -955,6 +959,7 @@ const openApiDocument = {
       }
     },
     schemas: {
+      ...binome4Schemas,
       ErrorEnvelope: {
         type: 'object',
         required: ['success', 'error'],

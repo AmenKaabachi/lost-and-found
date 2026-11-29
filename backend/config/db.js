@@ -5,7 +5,5 @@ export const connectDB = async () => {
     throw new Error('MONGO_URI is required');
   }
 
-  await mongoose.connect(process.env.MONGO_URI, {
-    dbName: 'main'
-  });
+  await mongoose.connect(process.env.MONGO_URI);
 };

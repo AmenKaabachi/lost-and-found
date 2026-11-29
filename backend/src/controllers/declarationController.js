@@ -19,11 +19,8 @@ const logAction = async (acteurId, action, entiteId, details = {}) => {
 };
 
 export const createDeclaration = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
-  const photos = req.files ? req.files.map(f => f.path) : [];
-
   const categorieName = (req.body.categorie || '').trim();
-  if (!categorieName) throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, m.categoryRequired);
+  if (!categorieName) throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Catégorie requise');
 
   let categorieDoc = await Categorie.findOne({ nom: categorieName, active: true });
   if (!categorieDoc) categorieDoc = await Categorie.create({ nom: categorieName });
@@ -49,7 +46,6 @@ export const createDeclaration = asyncHandler(async (req, res) => {
       couleur: req.body.couleur || null,
       marque: req.body.marque || null
     },
-    photos,
     contactVisible: req.body.contactVisible === 'true' || req.body.contactVisible === true,
     statut,
     aiModerationReason: req.moderationResult.reason,
@@ -58,7 +54,7 @@ export const createDeclaration = asyncHandler(async (req, res) => {
   });
 
   await logAction(req.user._id, 'CREATE', declaration._id, { statut, type: declaration.type });
-  sendSuccess(res, declaration, m.declarationCreated(statut), 201);
+  sendSuccess(res, declaration, `Declaration created with status ${statut}`, 201);
 });
 
 export const getDeclarationById = asyncHandler(async (req, res) => {
@@ -67,13 +63,13 @@ export const getDeclarationById = asyncHandler(async (req, res) => {
     .populate('declarantId', 'nom prenom email telephone avatar')
     .populate('categorieId', 'nom');
 
-  if (!declaration) throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound(m.declaration));
+  if (!declaration) throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound('Déclaration'));
 
   const isOwner = declaration.declarantId._id.toString() === req.user._id.toString();
   const isAdmin = [Role.ADMIN, Role.SUPER_ADMIN].includes(req.user.role);
 
   if (declaration.statut !== StatutDeclaration.ACTIVE && !isOwner && !isAdmin) {
-    throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound(m.declaration));
+    throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound('Déclaration'));
   }
 
   const data = declaration.toJSON();
@@ -88,11 +84,11 @@ export const updateDeclaration = asyncHandler(async (req, res) => {
   const m = translations[req.locale];
   const declaration = req.declaration;
 
-  if ([StatutDeclaration.MASQUEE, StatutDeclaration.ANNULEE, StatutDeclaration.RESTITUEE].includes(declaration.statut)) {
+  const isOwner = req.user._id.toString() === declaration.declarantId.toString();
+
+  if (isOwner && [StatutDeclaration.MASQUEE, StatutDeclaration.ANNULEE, StatutDeclaration.RESTITUEE].includes(declaration.statut)) {
     throw new AppError(409, ERROR_CODES.STATUS_TRANSITION_FORBIDDEN, m.statusTransitionForbidden);
   }
-
-  const isOwner = req.user._id.toString() === declaration.declarantId.toString();
 
   if (req.body.titre) declaration.titre = req.body.titre;
   if (req.body.description) declaration.description = req.body.description;
@@ -116,7 +112,6 @@ export const updateDeclaration = asyncHandler(async (req, res) => {
   if (req.body.contactVisible !== undefined) {
     declaration.contactVisible = req.body.contactVisible === 'true' || req.body.contactVisible === true;
   }
-  if (req.files && req.files.length > 0) declaration.photos = req.files.map(f => f.path);
 
   if (isOwner && req.moderationResult) {
     const oldStatut = declaration.statut;
@@ -136,11 +131,10 @@ export const updateDeclaration = asyncHandler(async (req, res) => {
   }
 
   await declaration.save();
-  sendSuccess(res, declaration, m.declarationUpdated);
+  sendSuccess(res, declaration, 'Declaration updated');
 });
 
 export const updateDeclarationStatus = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
   const declaration = req.declaration;
   const ancienStatut = declaration.statut;
 
@@ -156,15 +150,14 @@ export const updateDeclarationStatus = asyncHandler(async (req, res) => {
     motif: req.body.motif
   });
 
-  sendSuccess(res, declaration, m.declarationStatusUpdated);
+  sendSuccess(res, declaration, 'Status updated');
 });
 
 export const deleteDeclaration = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
   req.declaration.isDeleted = true;
   await req.declaration.save();
   await logAction(req.user._id, 'DELETE', req.declaration._id, {});
-  sendSuccess(res, null, m.declarationDeleted);
+  sendSuccess(res, null, 'Declaration deleted');
 });
 
 export const getDeclarationHistory = asyncHandler(async (req, res) => {
@@ -215,7 +208,7 @@ export const validateDeclaration = asyncHandler(async (req, res) => {
     nouveauStatut: declaration.statut
   });
 
-  sendSuccess(res, declaration, m.declarationValidated);
+  sendSuccess(res, declaration, 'Declaration validated and published');
 });
 
 export const rejectDeclaration = asyncHandler(async (req, res) => {
@@ -236,5 +229,5 @@ export const rejectDeclaration = asyncHandler(async (req, res) => {
     motif: req.body.motif
   });
 
-  sendSuccess(res, declaration, m.declarationRejected);
+  sendSuccess(res, declaration, 'Declaration rejected');
 });

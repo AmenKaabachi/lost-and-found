@@ -20,78 +20,57 @@ import {
 } from '../../services/search/declarationSearchService.js';
 // 2. Controller Functions
 export const searchDeclarations = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const { declarations, pagination } = await searchDeclarationsService(req.query);
 
-  // 3. Response Handling
-  const message = declarations.length > 0
-    ? m.declarationsFound
-    : m.noDeclarationsFound;
-
-  sendSuccess(res, declarations, message, 200, { pagination });
+  sendSuccess(res, declarations, m.operationCompleted, 200, { pagination });
 });
 
 export const searchMap = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const declarations = await searchDeclarationsOnMapService(req.query);
 
-  // 3. Response Handling
-  const message = declarations.length > 0
-    ? m.declarationsFound
-    : m.noMapDeclarationsFound;
-
-  sendSuccess(res, declarations, message, 200);
+  sendSuccess(res, declarations, m.operationCompleted);
 });
 
 
 export const getSuggestions = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const suggestions = await searchSuggestionsService(req.query);
 
-  // 3. Response Handling
-  const message = suggestions.length > 0
-    ? m.suggestionsFound
-    : m.noSuggestionsFound;
-
-  sendSuccess(res, suggestions, message);
+  sendSuccess(res, suggestions, m.operationCompleted);
 });
 
 
 export const getRecentDeclarations = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const declarations = await getRecentDeclarationsService(req.query);
 
-  // 3. Response Handling
-  const message = declarations.length > 0
-    ? m.declarationsFound
-    : m.noDeclarationsFound;
-
-  sendSuccess(res, declarations, message, 200);
+  sendSuccess(res, declarations, m.operationCompleted);
 });
 
 export const getSearchFilters = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const filters = await getSearchFiltersService(req.query);
 
-  // 3. Response Handling
-  sendSuccess(res, filters, m.filtersRetrieved);
+  sendSuccess(res, filters, m.operationCompleted);
 });
 
 
 export const createSavedSearch = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const { nom, filtres, alerteEmail } = req.body;
 
   if (alerteEmail && req.user.notificationsEmail === false) {
     throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, m.validationError, {
-      alerteEmail: [m.alertEmailDisabled]
+    alerteEmail: [m.alertEmailDisabled]
     });
   }
 
   const duplicate = await findDuplicateSavedSearchService({ userId: req.user._id, filtres });
 
   if (duplicate) {
-    throw new AppError(409, ERROR_CODES.CONFLICT, m.savedSearchAlreadyExists);
+    throw new AppError(409, ERROR_CODES.CONFLICT, m.savedSearchConflict);
   }
   
   const savedSearch = await createSavedSearchService({
@@ -101,20 +80,18 @@ export const createSavedSearch = asyncHandler(async (req, res) => {
     alerteEmail
   });
 
-  // 3. Response Handling
-  sendSuccess(res, savedSearch, m.savedSearchCreated, 201);
+  sendSuccess(res, savedSearch, m.operationCompleted, 201);
 });
 
 export const listSavedSearches = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const savedSearches = await listSavedSearchesService(req.user._id);
 
-  // 3. Response Handling
-  sendSuccess(res, savedSearches, m.savedSearchesFound);
+  sendSuccess(res, savedSearches, m.operationCompleted);
 });
 
 export const deleteSavedSearch = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const deleted = await deleteSavedSearchService({
     userId: req.user._id,
     id: req.params.id
@@ -124,13 +101,12 @@ export const deleteSavedSearch = asyncHandler(async (req, res) => {
     throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound(m.savedSearch));
   }
 
-  // 3. Response Handling
-  sendSuccess(res, { _id: req.params.id }, m.savedSearchDeleted);
+  sendSuccess(res, { _id: req.params.id }, m.operationCompleted);
 });
 
 
 export const listNotifications = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const { lue, limit } = req.query;
   const { notifications, unreadCount } = await listSearchNotificationsService({
     userId: req.user._id,
@@ -139,12 +115,11 @@ export const listNotifications = asyncHandler(async (req, res) => {
     messages: m
   });
 
-  // 3. Response Handling
-  sendSuccess(res, notifications, m.notificationsRetrieved, 200, { unreadCount });
+  sendSuccess(res, notifications, m.operationCompleted, 200, { unreadCount });
 });
 
 export const markNotificationRead = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const notification = await markNotificationAsReadService({
     userId: req.user._id,
     id: req.params.id
@@ -154,14 +129,12 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
     throw new AppError(404, ERROR_CODES.RESOURCE_NOT_FOUND, m.notFound(m.notification));
   }
 
-  // 3. Response Handling
-  sendSuccess(res, notification, m.notificationMarkedRead);
+  sendSuccess(res, notification, m.operationCompleted);
 });
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
-  const m = translations[req.locale];
+  const m = translations[req.locale] || translations.en;
   const modifiedCount = await markAllNotificationsAsReadService(req.user._id);
 
-  // 3. Response Handling
-  sendSuccess(res, { modifiedCount }, m.notificationsMarkedRead);
+  sendSuccess(res, { modifiedCount }, m.operationCompleted);
 });

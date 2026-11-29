@@ -38,7 +38,15 @@ const declarationSchema = new mongoose.Schema({
   aiModerationSource: { type: String, enum: ['TEXTE', 'IMAGE', null], default: null },
   motifRefus: { type: String, default: null },
   isDeleted: { type: Boolean, default: false }
-}, { timestamps: true });
+}, {
+  timestamps: true,
+  toJSON: {
+    transform: (doc, ret) => {
+      delete ret.photos;
+      return ret;
+    }
+  }
+});
 
 declarationSchema.index({ type: 1, statut: 1, categorieId: 1 });
 declarationSchema.index({ 'lieu.zone': 1 });

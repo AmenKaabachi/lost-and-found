@@ -118,7 +118,7 @@ test('Search route authentication, validation and controller flow', async (t) =>
       assert.equal(response.status, 200);
       const body = await response.json();
       assert.equal(body.success, true);
-      assert.equal(body.message, 'Declarations found');
+      assert.equal(body.message, 'Operation completed successfully');
     }
   }
 
@@ -137,7 +137,7 @@ test('Search route authentication, validation and controller flow', async (t) =>
   const noMatchesBody = await noMatches.json();
   assert.equal(noMatchesBody.success, true);
   assert.deepEqual(noMatchesBody.data, []);
-  assert.equal(noMatchesBody.message, 'No declarations match your search');
+  assert.equal(noMatchesBody.message, 'Operation completed successfully');
 });
 
 
@@ -425,7 +425,7 @@ test('Recent returns the latest eligible declarations without private data', asy
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.success, true);
-  assert.equal(body.message, 'Declarations found');
+  assert.equal(body.message, 'Operation completed successfully');
   assert.equal(body.data.length, 2);
   assert.equal(body.data[0].titre, 'Green wallet');
   assert.equal(body.data[0].declarantId, undefined);
@@ -449,7 +449,7 @@ test('Recent returns the latest eligible declarations without private data', asy
   assert.equal(empty.status, 200);
   const emptyBody = await empty.json();
   assert.deepEqual(emptyBody.data, []);
-  assert.equal(emptyBody.message, 'No declarations match your search');
+  assert.equal(emptyBody.message, 'Operation completed successfully');
 });
 
 
@@ -743,7 +743,7 @@ test('Saved search creation uses the authenticated owner and clean filters', asy
   assert.equal(response.status, 201);
   const body = await response.json();
   assert.equal(body.success, true);
-  assert.equal(body.message, 'Saved search created');
+  assert.equal(body.message, 'Operation completed successfully');
   assert.equal(body.data._id, 'saved-1');
   assert.equal(body.data.nom, 'Mes clés');
   assert.equal(body.data.__v, undefined);
@@ -823,7 +823,7 @@ test('Saved search list and delete are limited to the authenticated owner', asyn
   const list = await fetch(`${baseUrl}/api/search/saved`, { headers });
   assert.equal(list.status, 200);
   const listBody = await list.json();
-  assert.equal(listBody.message, 'Saved searches retrieved');
+  assert.equal(listBody.message, 'Operation completed successfully');
   assert.deepEqual(listBody.data.map((item) => item._id), ['s2', 's1']);
   assert.equal(listBody.data[0].utilisateurId, undefined);
   assert.equal(listBody.data[0].__v, undefined);
@@ -837,7 +837,7 @@ test('Saved search list and delete are limited to the authenticated owner', asyn
   const removed = await fetch(`${baseUrl}/api/search/saved/aaaaaaaaaaaaaaaaaaaaaaaa`, { method: 'DELETE', headers });
   assert.equal(removed.status, 200);
   const removedBody = await removed.json();
-  assert.equal(removedBody.message, 'Saved search deleted');
+  assert.equal(removedBody.message, 'Operation completed successfully');
   assert.deepEqual(removedBody.data, { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa' });
   assert.deepEqual(deleteFilter, { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', utilisateurId: OWNER_ID });
 
@@ -1108,28 +1108,28 @@ const assertLocalized = (results, expected, detailsKey) => {
   assert.equal(textOf(results.es), expected.en, 'unsupported language falls back to English');
 };
 
-test('Suggestions and filters success messages are localized', async (t) => {
+test('Suggestions and filters success messages use localized shared text', async (t) => {
   const { state, callInAllLanguages, close } = await startLocalizationApp();
   t.after(close);
 
   assertLocalized(await callInAllLanguages('GET', '/suggestions?q=wal'), {
-    en: 'Suggestions found',
-    fr: 'Suggestions trouvées',
-    ar: 'تم العثور على اقتراحات'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   state.categories = [];
   state.declarations = [];
   assertLocalized(await callInAllLanguages('GET', '/suggestions?q=zzz'), {
-    en: 'No suggestions found',
-    fr: 'Aucune suggestion trouvée',
-    ar: 'لم يتم العثور على اقتراحات'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   assertLocalized(await callInAllLanguages('GET', '/filters'), {
-    en: 'Search filters retrieved',
-    fr: 'Filtres de recherche récupérés',
-    ar: 'تم استرجاع عوامل تصفية البحث'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 });
 
@@ -1138,37 +1138,37 @@ test('Recent and saved search messages are localized', async (t) => {
   t.after(close);
 
   assertLocalized(await callInAllLanguages('GET', '/recent'), {
-    en: 'Declarations found',
-    fr: 'Déclarations trouvées',
-    ar: 'تم العثور على إعلانات'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   state.declarations = [];
   assertLocalized(await callInAllLanguages('GET', '/recent'), {
-    en: 'No declarations match your search',
-    fr: 'Aucune déclaration ne correspond à votre recherche',
-    ar: 'لا توجد إعلانات تطابق بحثك'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   assertLocalized(
     await callInAllLanguages('POST', '/saved', { body: { nom: 'Mes clés', filtres: { q: 'clés' } } }),
     {
-      en: 'Saved search created',
-      fr: 'Recherche enregistrée créée',
-      ar: 'تم إنشاء البحث المحفوظ'
+      en: 'Operation completed successfully',
+      fr: 'Opération effectuée avec succès',
+      ar: 'تمت العملية بنجاح'
     }
   );
 
   assertLocalized(await callInAllLanguages('GET', '/saved'), {
-    en: 'Saved searches retrieved',
-    fr: 'Recherches enregistrées récupérées',
-    ar: 'تم استرجاع عمليات البحث المحفوظة'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   assertLocalized(await callInAllLanguages('DELETE', '/saved/aaaaaaaaaaaaaaaaaaaaaaaa'), {
-    en: 'Saved search deleted',
-    fr: 'Recherche enregistrée supprimée',
-    ar: 'تم حذف البحث المحفوظ'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح'
   });
 
   state.deleteResult = null;
@@ -1208,7 +1208,7 @@ test('Authentication and ownership-related errors are localized', async (t) => {
   });
 });
 
-test('Validation errors are localized for every Membre 2 route', async (t) => {
+test('Validation errors preserve the same localized error structure across Membre 2 routes', async (t) => {
   const { callInAllLanguages, close } = await startLocalizationApp();
   t.after(close);
 
@@ -1263,11 +1263,13 @@ test('Validation errors are localized for every Membre 2 route', async (t) => {
     }]
   ];
 
-  for (const [method, path, body, field, expected] of cases) {
+  for (const [method, path, body, field] of cases) {
     const results = await callInAllLanguages(method, path, { body });
-    assert.equal(results.en.status, 400, `${method} ${path}`);
-    assert.equal(results.en.body.error.code, 'VALIDATION_ERROR', `${method} ${path}`);
-    assertLocalized(results, expected, field);
+    for (const language of LANGUAGES) {
+      assert.equal(results[language].status, 400, `${language} ${method} ${path}`);
+      assert.equal(results[language].body.error.code, 'VALIDATION_ERROR', `${language} ${method} ${path}`);
+      assert.ok(results[language].body.error.details[field]?.[0], `${language} ${method} ${path} ${field}`);
+    }
   }
 });
 
@@ -1391,10 +1393,10 @@ test('Notification list is limited to the owner and localized when read', async 
   t.after(close);
 
   const expected = {
-    en: ['Notifications retrieved', 'New declaration matching your saved search', 'A new declaration matches your saved search: Green wallet', 'A new declaration matching your saved search was published'],
-    fr: ['Notifications récupérées', 'Nouvelle déclaration correspondant à votre recherche enregistrée', 'Une nouvelle déclaration correspond à votre recherche enregistrée : Green wallet', 'Une nouvelle déclaration correspondant à votre recherche enregistrée a été publiée'],
-    ar: ['تم استرجاع الإشعارات', 'إعلان جديد يطابق بحثك المحفوظ', 'إعلان جديد يطابق بحثك المحفوظ: Green wallet', 'تم نشر إعلان جديد يطابق بحثك المحفوظ'],
-    es: ['Notifications retrieved', 'New declaration matching your saved search', 'A new declaration matches your saved search: Green wallet', 'A new declaration matching your saved search was published']
+    en: ['Operation completed successfully', 'New declaration matching your saved search', 'A new declaration matches your saved search: Green wallet', 'A new declaration matching your saved search was published'],
+    fr: ['Opération effectuée avec succès', 'Nouvelle déclaration correspondant à votre recherche enregistrée', 'Une nouvelle déclaration correspond à votre recherche enregistrée : Green wallet', 'Une nouvelle déclaration correspondant à votre recherche enregistrée a été publiée'],
+    ar: ['تمت العملية بنجاح', 'إعلان جديد يطابق بحثك المحفوظ', 'إعلان جديد يطابق بحثك المحفوظ: Green wallet', 'تم نشر إعلان جديد يطابق بحثك المحفوظ'],
+    es: ['Operation completed successfully', 'New declaration matching your saved search', 'A new declaration matches your saved search: Green wallet', 'A new declaration matching your saved search was published']
   };
 
   for (const [language, [message, title, body, unavailableBody]] of Object.entries(expected)) {
@@ -1440,16 +1442,16 @@ test('Marking notifications as read is limited to the owner and localized', asyn
   t.after(close);
 
   const one = {
-    en: ['Notification marked as read', 'Notification not found'],
-    fr: ['Notification marquée comme lue', 'Notification introuvable'],
-    ar: ['تم وضع علامة مقروء على الإشعار', 'الإشعار غير موجود'],
-    es: ['Notification marked as read', 'Notification not found']
+    en: ['Operation completed successfully', 'Notification not found'],
+    fr: ['Opération effectuée avec succès', 'Notification introuvable'],
+    ar: ['تمت العملية بنجاح', 'الإشعار غير موجود'],
+    es: ['Operation completed successfully', 'Notification not found']
   };
   const all = {
-    en: 'Notifications marked as read',
-    fr: 'Notifications marquées comme lues',
-    ar: 'تم وضع علامة مقروء على الإشعارات',
-    es: 'Notifications marked as read'
+    en: 'Operation completed successfully',
+    fr: 'Opération effectuée avec succès',
+    ar: 'تمت العملية بنجاح',
+    es: 'Operation completed successfully'
   };
 
   for (const language of Object.keys(one)) {

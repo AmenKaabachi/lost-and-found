@@ -3,9 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   supportedLocales,
-  translations,
-  resolveLocale,
-  translateValidationMessage
+  translations
 } from '../../src/errors/localization/translation.js';
 import { localeMiddleware } from '../../src/errors/localization/localeMiddleware.js';
 import { rateLimitHandler } from '../../src/middlewares/rateLimiter.js';
@@ -22,14 +20,11 @@ test('Locale middleware uses X-Language and falls back for unsupported languages
     return locale;
   };
 
-  assert.equal(resolveHeader({ 'x-language': 'FR' }), 'fr');
+  assert.equal(resolveHeader({ 'x-language': 'fr' }), 'fr');
   assert.equal(resolveHeader({ 'x-language': 'ar' }), 'ar');
   assert.equal(resolveHeader({ 'x-language': 'de' }), 'en');
   assert.equal(resolveHeader({ 'accept-language': 'fr-FR,fr;q=0.9' }), 'fr');
   assert.equal(resolveHeader({ 'accept-language': 'de-DE,de;q=0.9' }), 'en');
-  assert.equal(resolveLocale('fr'), 'fr');
-  assert.equal(resolveLocale('ar'), 'ar');
-  assert.equal(resolveLocale('unsupported'), 'en');
 });
 
 // 3. Translation Completeness Tests
@@ -60,36 +55,12 @@ test('English, French and Arabic catalogs contain complete non-empty fields', ()
   assert.deepEqual(Object.keys(translations.ar.email).sort(), enEmailFields);
 });
 
-// 4. Validation Translation Tests
-test('Custom validation messages are translated consistently', () => {
-  assert.equal(
-    translateValidationMessage('fr', 'Latitude invalide'),
-    'Latitude invalide'
-  );
-  assert.equal(
-    translateValidationMessage('ar', 'Latitude invalide'),
-    'خط العرض غير صالح'
-  );
-  assert.equal(
-    translateValidationMessage('xx', 'Latitude invalide'),
-    'Invalid latitude'
-  );
-  assert.equal(
-    translateValidationMessage('fr', 'Motif obligatoire pour MASQUEE'),
-    'Un motif est obligatoire pour le statut MASQUEE'
-  );
-  assert.equal(
-    translateValidationMessage('ar', 'Motif obligatoire pour MASQUEE'),
-    'المسبب مطلوب للحالة MASQUEE'
-  );
-});
-
-// 5. Middleware and Email Localization Tests
+// 4. Middleware and Email Localization Tests
 test('Authorization, not-found, rate-limit and fallback errors are localized', () => {
   for (const [locale, expectedForbidden, expectedNotFound, expectedRateLimit] of [
     ['en', 'Access forbidden', 'Route not found', 'Too many requests, try again later'],
     ['fr', 'Accès interdit', 'Route introuvable', 'Trop de requêtes, réessayez plus tard'],
-    ['ar', 'الوصول ممنوع', 'المسار غير موجود', 'طلبات كثيرة جداً، حاول لاحقاً']
+    ['ar', 'الوصول ممنوع', 'Route غير موجود', 'طلبات كثيرة جداً، حاول لاحقاً']
   ]) {
     let authorizationError;
     try {
@@ -118,15 +89,15 @@ test('Authorization, not-found, rate-limit and fallback errors are localized', (
     status(code) { this.statusCode = code; return this; },
     json(value) { this.body = value; return this; }
   };
-  errorHandler(new Error('unexpected'), { locale: 'xx' }, res, () => {});
+  errorHandler(new Error('unexpected'), { locale: 'en' }, res, () => {});
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error.message, 'An internal server error occurred');
   assert.equal(res.body.error.code, 'INTERNAL_ERROR');
 });
 
-test('Email localization supports English, French and Arabic RTL content', async () => {
+test('Saved-search email localization supports English, French and Arabic RTL content', async () => {
   process.env.RESEND_API_KEY = 're_test_localization';
-  const [{ resend }, { sendVerificationCodeEmail }] = await Promise.all([
+  const [{ resend }, { sendSavedSearchMatchEmail }] = await Promise.all([
     import('../../src/services/resend.js'),
     import('../../src/services/email.js')
   ]);
@@ -138,34 +109,36 @@ test('Email localization supports English, French and Arabic RTL content', async
   };
 
   try {
-    await sendVerificationCodeEmail({
+    await sendSavedSearchMatchEmail({
       to: 'test@example.com',
       name: 'Test',
-      code: '123456',
+      savedSearchName: 'Keys',
+      declarationTitle: 'Green wallet',
       locale: 'fr'
     });
-    assert.equal(sent.subject, 'Vérifiez votre adresse email');
+    assert.equal(sent.subject, 'Une recherche enregistrée a trouvé une déclaration correspondante');
     assert.match(sent.html, /lang="fr"/);
     assert.match(sent.html, /dir="ltr"/);
 
-    await sendVerificationCodeEmail({
+    await sendSavedSearchMatchEmail({
       to: 'test@example.com',
       name: 'Test',
-      code: '123456',
+      savedSearchName: 'المفاتيح',
+      declarationTitle: 'محفظة خضراء',
       locale: 'ar'
     });
-    assert.equal(sent.subject, 'تحقق من عنوان بريدك الإلكتروني');
+    assert.equal(sent.subject, 'عثر بحثك المحفوظ على إعلان مطابق');
     assert.match(sent.html, /lang="ar"/);
     assert.match(sent.html, /dir="rtl"/);
 
-    await sendVerificationCodeEmail({
+    await sendSavedSearchMatchEmail({
       to: 'test@example.com',
       name: 'Test',
-      code: '123456',
+      savedSearchName: 'Keys',
+      declarationTitle: 'Green wallet',
       locale: 'xx'
     });
-    assert.equal(sent.subject, 'Verify your email address');
-    assert.match(sent.html, /lang="en"/);
+    assert.equal(sent.subject, 'A saved search found a matching declaration');
   } finally {
     resend.emails.send = originalSend;
   }

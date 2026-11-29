@@ -11,6 +11,7 @@ import { aiModeration } from '../middlewares/aiModeration.js';
 import { Role, TypeDeclaration, StatutDeclaration } from '../models/enums.js';
 
 const router = Router();
+const booleen = z.union([z.string(), z.boolean()]);
 router.use(authMiddleware);
 
 // ── Moderation : DOIT être avant /:id ────────
@@ -29,7 +30,7 @@ router.post('/', upload, validateRequest(z.object({
   longitude: z.string().optional(),
   couleur: z.string().optional(),
   marque: z.string().optional(),
-  contactVisible: z.string().optional()
+  contactVisible: booleen.optional()
 })), aiModeration, declarationController.createDeclaration);
 
 // ── Validation / Refus (Admin) ───────────────
@@ -67,7 +68,7 @@ router.put('/:id', ownerOrAdmin, upload, validateRequest(z.object({
   longitude: z.string().optional(),
   couleur: z.string().optional(),
   marque: z.string().optional(),
-  contactVisible: z.string().optional()
+  contactVisible: booleen.optional()
 })), aiModeration, declarationController.updateDeclaration);
 router.delete('/:id', ownerOrAdmin, declarationController.deleteDeclaration);
 

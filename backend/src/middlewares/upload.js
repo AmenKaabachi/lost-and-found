@@ -23,7 +23,7 @@ const fileFilter = (req, file, cb) => {
     cb(new AppError(
       400,
       ERROR_CODES.VALIDATION_ERROR,
-      translations[locale]?.unsupportedFileFormat || translations.en.unsupportedFileFormat
+      translations[locale]?.validationError || translations.en.validationError
     ), false);
   }
 };

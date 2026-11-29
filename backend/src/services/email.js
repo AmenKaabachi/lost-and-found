@@ -1,6 +1,6 @@
 // services/email.js
 import { resend } from './resend.js';
-import { messages, resolveLocale } from '../errors/localization/translation.js';
+import { messages } from '../errors/localization/translation.js';
 import logger from '../errors/logging/logger.js';
 
 const FROM = process.env.RESEND_FROM_EMAIL || 'Lost & Found <onboarding@resend.dev>';
@@ -9,17 +9,15 @@ const FROM = process.env.RESEND_FROM_EMAIL || 'Lost & Found <onboarding@resend.d
  * Retourne le bloc email traduit pour la locale donnée.
  */
 const getEmailMessages = (locale) => {
-  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
-  return messages[resolvedLocale].email;
+  return messages[locale]?.email ?? messages.en.email;
 };
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-})[character]);
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
 
 /**
  * Wrapper générique autour de resend.emails.send()
@@ -55,13 +53,10 @@ const sendWithResend = async ({ to, subject, html, idempotencyKey, tag }) => {
 //  1. Vérification email (code 6 chiffres)
 // ──────────────────────────────────────────────────────
 export async function sendVerificationCodeEmail({ to, name, code, locale = 'en' }) {
-  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
-  const m = getEmailMessages(resolvedLocale);
-  const direction = resolvedLocale === 'ar' ? 'rtl' : 'ltr';
-  const lang = resolvedLocale;
+  const m = getEmailMessages(locale);
 
   const html = `
-    <div lang="${lang}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="margin-bottom: 8px;">${m.verificationSubject}</h2>
       <p>${m.verificationGreeting(name)}</p>
       <p>${m.verificationBody}</p>
@@ -89,13 +84,10 @@ export async function sendVerificationCodeEmail({ to, name, code, locale = 'en' 
 //  2. Réinitialisation mot de passe (lien)
 // ──────────────────────────────────────────────────────
 export async function sendResetPasswordEmail({ to, name, resetUrl, locale = 'en' }) {
-  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
-  const m = getEmailMessages(resolvedLocale);
-  const direction = resolvedLocale === 'ar' ? 'rtl' : 'ltr';
-  const lang = resolvedLocale;
+  const m = getEmailMessages(locale);
 
   const html = `
-    <div lang="${lang}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="margin-bottom: 8px;">${m.resetSubject}</h2>
       <p>${m.resetGreeting(name)}</p>
       <p>${m.resetBody}</p>
@@ -127,13 +119,10 @@ export async function sendResetPasswordEmail({ to, name, resetUrl, locale = 'en'
 //  3. Notification de suspension
 // ──────────────────────────────────────────────────────
 export async function sendSuspendedEmail({ to, name, motif, locale = 'en' }) {
-  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
-  const m = getEmailMessages(resolvedLocale);
-  const direction = resolvedLocale === 'ar' ? 'rtl' : 'ltr';
-  const lang = resolvedLocale;
+  const m = getEmailMessages(locale);
 
   const html = `
-    <div lang="${lang}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #dc2626; margin-bottom: 8px;">${m.suspendedSubject}</h2>
       <p>${m.suspendedGreeting(name)}</p>
       <p>${m.suspendedBody}</p>
@@ -159,13 +148,11 @@ export async function sendSavedSearchMatchEmail({
   locale = 'en',
   idempotencyKey
 }) {
-  const resolvedLocale = resolveLocale(String(locale || '').trim().toLowerCase());
+  const resolvedLocale = messages[locale] ? locale : 'en';
   const m = getEmailMessages(resolvedLocale);
   const direction = resolvedLocale === 'ar' ? 'rtl' : 'ltr';
-  const lang = resolvedLocale;
-
   const html = `
-    <div lang="${lang}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+    <div lang="${resolvedLocale}" dir="${direction}" style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
       <h2 style="margin-bottom: 8px;">${m.savedSearchMatchSubject}</h2>
       <p>${m.savedSearchMatchGreeting(escapeHtml(name))}</p>
       <p>${m.savedSearchMatchBody(escapeHtml(savedSearchName), escapeHtml(declarationTitle))}</p>

@@ -7,11 +7,10 @@
     {
       "name": "tests-pass",
       "kind": "process",
-      "command": "node",
+      "command": "npm",
       "args": [
-        "--test"
+        "test"
       ],
-      "cwd": "C:\\Users\\israa\\Desktop\\binome3\\branche isra\\lost-and-found",
       "verificationMethod": "test-results",
       "expected": "0",
       "timeoutSeconds": 300

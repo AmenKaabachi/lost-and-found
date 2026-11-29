@@ -11,6 +11,11 @@ import { matchingWriteLimiter } from '../middlewares/matchingRateLimiter.js';
 import { roleMiddleware } from '../middlewares/role.js';
 import { validateRequest } from '../errors/validation/validateRequest.js';
 import { z } from 'zod';
+import {
+  boundedNumberQuery,
+  objectIdParamsSchema,
+  paginationQueryFields
+} from '../errors/validation/requestSchemas.js';
 import * as matchingAdminController from '../controllers/matchingAdminController.js';
 import {
   DecisionFinaleCorrespondance,
@@ -43,12 +48,36 @@ const editableMatchStatuses = Object.values(StatutCorrespondance)
 const matchStatusSchema = z.object({
   statut: z.enum(editableMatchStatuses)
 });
+const matchIdParamsSchema = objectIdParamsSchema('id');
+const notificationQuerySchema = z.object({
+  ...paginationQueryFields(),
+  lue: z.enum(['true', 'false']).optional()
+});
+const matchListQuerySchema = z.object({
+  ...paginationQueryFields(),
+  statut: z.nativeEnum(StatutCorrespondance).optional(),
+  minScore: boundedNumberQuery(0, 100),
+  maxScore: boundedNumberQuery(0, 100)
+}).superRefine((query, context) => {
+  if (
+    query.minScore !== undefined &&
+    query.maxScore !== undefined &&
+    query.minScore > query.maxScore
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['maxScore'],
+      message: 'maxScore doit être supérieur ou égal à minScore'
+    });
+  }
+});
 
 matchRouter.use(authMiddleware);
 
 // Keep fixed notification paths before /:id so "notifications" is not treated as an id.
 matchRouter.get(
   '/notifications',
+  validateRequest(notificationQuerySchema, 'query'),
   matchingNotificationController.getMatchNotifications
 );
 matchRouter.put(
@@ -58,6 +87,7 @@ matchRouter.put(
 );
 matchRouter.put(
   '/notifications/:id/read',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
   matchingNotificationController.markMatchNotificationRead
 );
@@ -103,24 +133,28 @@ matchRouter.get('/stats', adminOnly, matchingAdminController.getMatchingStats);
 // GET /api/matches
 matchRouter.get(
   '/',
+  validateRequest(matchListQuerySchema, 'query'),
   matchController.getMatches
 );
 
 // GET /api/matches/:id/history
 matchRouter.get(
   '/:id/history',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchController.getMatchHistory
 );
 
 // GET /api/matches/:id/conversation
 matchRouter.get(
   '/:id/conversation',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingActionController.getMatchConversation
 );
 
 // POST /api/matches/:id/messages
 matchRouter.post(
   '/:id/messages',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
   validateRequest(messageSchema),
   matchingMessageController.sendMatchMessage
@@ -129,6 +163,7 @@ matchRouter.post(
 // PATCH /api/matches/:id/response
 matchRouter.patch(
   '/:id/response',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
   validateRequest(responseSchema),
   matchingActionController.respondToMatch
@@ -137,6 +172,7 @@ matchRouter.patch(
 // PATCH /api/matches/:id/final-decision
 matchRouter.patch(
   '/:id/final-decision',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
   validateRequest(finalDecisionSchema),
   matchingActionController.submitFinalDecision
@@ -145,22 +181,23 @@ matchRouter.patch(
 matchRouter.put(
   '/:id/status',
   adminOnly,
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
-  validateRequest(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i) }), 'params'),
   validateRequest(matchStatusSchema),
   matchingAdminController.updateMatchStatus
 );
 matchRouter.post(
   '/:id/archive',
   adminOnly,
+  validateRequest(matchIdParamsSchema, 'params'),
   matchingWriteLimiter,
-  validateRequest(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i) }), 'params'),
   matchingAdminController.archiveMatch
 );
 
 // GET /api/matches/:id
 matchRouter.get(
   '/:id',
+  validateRequest(matchIdParamsSchema, 'params'),
   matchController.getMatchById
 );
 

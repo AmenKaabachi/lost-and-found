@@ -11,6 +11,11 @@ import matchingAdminRoutes from '../../src/routes/matchingAdminRoutes.js';
 import matchingConflictRoutes from '../../src/routes/matchingConflictRoutes.js';
 import resolutionRoutes from '../../src/routes/resolutionRoutes.js';
 import searchRoutes from '../../src/routes/search/searchRoutes.js';
+import {
+  boundedNumberQuery,
+  objectIdParamsSchema,
+  positiveIntegerQuery
+} from '../../src/errors/validation/requestSchemas.js';
 
 const routeModules = [
   ['/api/auth', authRoutes],
@@ -55,6 +60,12 @@ const validateReferences = (value) => {
   Object.values(value).forEach(validateReferences);
 };
 
+const runValidation = (middleware, request) => {
+  let error;
+  middleware(request, {}, (nextError) => { error = nextError; });
+  return error;
+};
+
 const listen = (serverApp) => new Promise((resolve) => {
   const server = serverApp.listen(0, '127.0.0.1', () => resolve(server));
 });
@@ -62,7 +73,9 @@ const listen = (serverApp) => new Promise((resolve) => {
 test('OpenAPI paths and methods match all registered API routers', () => {
   validateReferences(openApiDocument);
   assert.deepEqual([...documentedOperations].sort(), [...registeredOperations].sort());
-  assert.equal(openApiDocument.paths['/api/declarations'].post.requestBody.content['multipart/form-data'].schema.$ref,
+  assert.equal(openApiDocument.paths['/api/declarations'].post.requestBody.content['application/json'].schema.$ref,
+    '#/components/schemas/CreateDeclarationRequest');
+  assert.equal(openApiDocument.paths['/api/declarations'].post.requestBody.content['application/x-www-form-urlencoded'].schema.$ref,
     '#/components/schemas/CreateDeclarationRequest');
   assert.deepEqual(
     openApiDocument.components.schemas.CreateDeclarationRequest.required,
@@ -95,6 +108,52 @@ test('OpenAPI paths and methods match all registered API routers', () => {
     openApiDocument.components.schemas.CreateSavedSearchRequest.properties.alerteEmail.type,
     'boolean'
   );
+});
+
+test('Shared Zod request schemas reject malformed identifiers and query values', () => {
+  assert.equal(objectIdParamsSchema('id').safeParse({ id: '6b1000000000000000000002' }).success, true);
+  assert.equal(objectIdParamsSchema('id').safeParse({ id: 'not-an-object-id' }).success, false);
+
+  const pageSize = positiveIntegerQuery(20, 100);
+  assert.equal(pageSize.safeParse(undefined).data, 20);
+  assert.equal(pageSize.safeParse('100').success, true);
+  assert.equal(pageSize.safeParse('101').success, false);
+  assert.equal(pageSize.safeParse('1.5').success, false);
+
+  const score = boundedNumberQuery(0, 100);
+  assert.equal(score.safeParse('75.5').data, 75.5);
+  assert.equal(score.safeParse('101').success, false);
+  assert.equal(score.safeParse('NaN').success, false);
+});
+
+test('Matching and declaration routes execute Zod validation for path and query inputs', () => {
+  const matchByIdRoute = matchRoutes.stack.find(
+    (layer) => layer.route?.path === '/:id' && layer.route.methods.get
+  ).route;
+  const matchesRoute = matchRoutes.stack.find(
+    (layer) => layer.route?.path === '/' && layer.route.methods.get
+  ).route;
+  const declarationByIdRoute = declarationRoutes.stack.find(
+    (layer) => layer.route?.path === '/:id' && layer.route.methods.get
+  ).route;
+
+  assert.ok(runValidation(matchByIdRoute.stack[0].handle, {
+    params: { id: 'invalid' },
+    locale: 'fr'
+  }));
+  assert.ok(runValidation(matchesRoute.stack[0].handle, {
+    query: { page: '0' },
+    locale: 'fr'
+  }));
+  assert.ok(runValidation(declarationByIdRoute.stack[0].handle, {
+    params: { id: 'invalid' },
+    locale: 'fr'
+  }));
+
+  const validQuery = { query: {}, locale: 'fr' };
+  assert.equal(runValidation(matchesRoute.stack[0].handle, validQuery), undefined);
+  assert.equal(validQuery.query.page, 1);
+  assert.equal(validQuery.query.limit, 20);
 });
 
 test('The main Express app serves health, Swagger, and registered API routes', async (t) => {

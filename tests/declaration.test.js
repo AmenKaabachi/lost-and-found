@@ -94,7 +94,7 @@ describe('Déclarations sans photos', () => {
     const post = routeStack('post', '/');
     const put = routeStack('put', '/:id');
     assert.equal(post.length, 3); // validateRequest, aiModeration, contrôleur
-    assert.equal(put.length, 4);  // ownerOrAdmin, validateRequest, aiModeration, contrôleur
+    assert.equal(put.length, 5);  // validation ID, ownerOrAdmin, validateRequest, aiModeration, contrôleur
     assert.ok([...post, ...put].every(l => !/multer/i.test(l.name)));
   });
 
@@ -119,6 +119,28 @@ describe('Déclarations sans photos', () => {
     const withPhotos = run({ ...base, photos: ['x.png'] });
     assert.equal(withPhotos.err, undefined);
     assert.equal('photos' in withPhotos.body, false);
+  });
+
+  test('Zod rejette les dates et coordonnées invalides d’une déclaration', () => {
+    const validator = declarationRoutes.stack
+      .find(l => l.route?.path === '/' && l.route.methods.post).route.stack[0].handle;
+    const base = {
+      type: 'TROUVE',
+      titre: 'Clés trouvées',
+      description: 'Trousseau de clés trouvé au parking B',
+      categorie: 'Clés',
+      dateEvenement: '2026-11-18T10:00:00Z'
+    };
+    const run = body => {
+      let err;
+      validator({ body, locale: 'fr' }, {}, error => { err = error; });
+      return err;
+    };
+
+    assert.ok(run({ ...base, dateEvenement: 'pas-une-date' }));
+    assert.ok(run({ ...base, latitude: '91' }));
+    assert.ok(run({ ...base, longitude: '-181' }));
+    assert.ok(run({ ...base, latitude: '0x10' }));
   });
 
   test('createDeclaration n\'enregistre jamais de photos, même si req.files est présent', async () => {
@@ -280,7 +302,7 @@ describe('Requêtes HTTP JSON et urlencoded (validateurs Zod + contrôleurs rée
     const routeStack = (method, path) =>
       declarationRoutes.stack.find(l => l.route?.path === path && l.route.methods[method]).route.stack;
     const postValidator = routeStack('post', '/')[0].handle;
-    const putValidator = routeStack('put', '/:id')[1].handle;
+    const putValidator = routeStack('put', '/:id')[2].handle;
     const fakeAuthAndModeration = (req, _res, next) => {
       req.user = owner;
       req.locale = 'fr';

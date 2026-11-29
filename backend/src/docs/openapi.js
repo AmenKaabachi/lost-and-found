@@ -253,12 +253,12 @@ const openApiDocument = {
         parameters: [
           query('type', 'Filter by declaration type.', typeDeclaration),
           query('statut', 'Filter by declaration status.', declarationStatus),
-          query('page', 'Page number (defaults to 1).', { type: 'integer', default: 1 }),
-          query('limit', 'Page size (defaults to 20).', { type: 'integer', default: 20 })
+          query('page', 'Positive one-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Page size, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 })
         ],
         responses: successWithErrors({
           200: successResponse('User declarations and pagination totals', schemaRef('DeclarationPage'))
-        }, [401, 403, 429, 500])
+        }, [400, 401, 403, 429, 500])
       })
     },
     '/api/users': {
@@ -267,9 +267,9 @@ const openApiDocument = {
         description: 'Requires ADMIN or SUPER_ADMIN.',
         tag: 'Users',
         parameters: [
-          query('page', 'Page number (defaults to 1).', { type: 'integer', default: 1 }),
-          query('limit', 'Page size (defaults to 20).', { type: 'integer', default: 20 }),
-          query('search', 'Search user name, surname, or email.', { type: 'string' }),
+          query('page', 'Positive one-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Page size, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('search', 'Search user name, surname, or email, 1–100 characters.', { type: 'string', minLength: 1, maxLength: 100 }),
           query('role', 'Filter by user role.', { type: 'string', enum: ['MEMBRE', 'ADMIN', 'SUPER_ADMIN'] }),
           query('statut', 'Filter by user status.', { type: 'string', enum: ['EN_ATTENTE_VERIFICATION', 'ACTIF', 'SUSPENDU'] })
         ],
@@ -294,7 +294,7 @@ const openApiDocument = {
         parameters: [pathId()],
         responses: successWithErrors({
           200: successResponse('Public profile for members; full profile for administrators', schemaRef('UserProfile'))
-        }, [401, 403, 404, 429, 500])
+        }, [400, 401, 403, 404, 429, 500])
       }),
       put: operation({
         summary: 'Update a user (admin)',
@@ -318,7 +318,7 @@ const openApiDocument = {
         description: 'Requires ADMIN or SUPER_ADMIN.',
         tag: 'Users',
         parameters: [pathId()],
-        responses: successWithErrors({ 200: successResponse('Declarations', arrayOf(schemaRef('Declaration'))) })
+        responses: successWithErrors({ 200: successResponse('Declarations', arrayOf(schemaRef('Declaration'))) }, [400, 401, 403, 404, 429, 500])
       })
     },
     '/api/users/{id}/status': {
@@ -347,28 +347,29 @@ const openApiDocument = {
         description: 'Requires ADMIN or SUPER_ADMIN.',
         tag: 'Declarations',
         parameters: [
-          query('page', 'Page number (defaults to 1).', { type: 'integer', default: 1 }),
-          query('limit', 'Page size (defaults to 20).', { type: 'integer', default: 20 }),
+          query('page', 'Positive one-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Page size, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
           query('type', 'Filter by declaration type.', typeDeclaration),
           query('source', 'Filter by moderation source.', { type: 'string', enum: ['TEXTE', 'IMAGE'] }),
-          query('dateDebut', 'Creation date lower bound.', { type: 'string', format: 'date-time' }),
-          query('dateFin', 'Creation date upper bound.', { type: 'string', format: 'date-time' }),
+          query('dateDebut', 'Creation date lower bound; must be a date string parsable by JavaScript Date.', { type: 'string' }),
+          query('dateFin', 'Creation date upper bound; must not precede dateDebut.', { type: 'string' }),
           query('sort', 'Creation date order.', { type: 'string', enum: ['asc', 'desc'] })
         ],
         responses: successWithErrors({
           200: successResponse('Moderation queue', schemaRef('DeclarationPage'))
-        }, [401, 403, 429, 500])
+        }, [400, 401, 403, 429, 500])
       })
     },
     '/api/declarations': {
       post: operation({
         summary: 'Create a declaration',
-        description: 'Multipart form upload. Up to three JPG, PNG, or WebP photos are accepted, each up to 5 MiB. The authenticated user is the declarant.',
+        description: 'Accepts JSON or URL-encoded fields. Coordinates must be numeric strings within latitude/longitude ranges; contactVisible accepts a boolean or the string true/false. The authenticated user is the declarant.',
         tag: 'Declarations',
         requestBody: {
           required: true,
           content: {
-            'multipart/form-data': { schema: schemaRef('CreateDeclarationRequest') }
+            'application/json': { schema: schemaRef('CreateDeclarationRequest') },
+            'application/x-www-form-urlencoded': { schema: schemaRef('CreateDeclarationRequest') }
           }
         },
         responses: successWithErrors({
@@ -424,13 +425,14 @@ const openApiDocument = {
       }),
       put: operation({
         summary: 'Update a declaration',
-        description: 'Requires declaration owner or administrator. Multipart form upload; up to three JPG, PNG, or WebP photos are accepted, each up to 5 MiB.',
+        description: 'Requires declaration owner or administrator. Accepts JSON or URL-encoded fields and validates coordinates and contactVisible using the same rules as creation.',
         tag: 'Declarations',
         parameters: [pathId()],
         requestBody: {
           required: true,
           content: {
-            'multipart/form-data': { schema: schemaRef('UpdateDeclarationRequest') }
+            'application/json': { schema: schemaRef('UpdateDeclarationRequest') },
+            'application/x-www-form-urlencoded': { schema: schemaRef('UpdateDeclarationRequest') }
           }
         },
         responses: successWithErrors({ 200: successResponse('Updated declaration', schemaRef('Declaration')) })
@@ -1194,40 +1196,31 @@ const openApiDocument = {
           titre: { type: 'string', minLength: 3 },
           description: { type: 'string', minLength: 10 },
           categorie: { type: 'string', minLength: 1 },
-          dateEvenement: { type: 'string', description: 'Event date as a date string parsable by JavaScript Date; ISO 8601 is recommended.', example: '2026-11-28T12:00:00.000Z' },
+          dateEvenement: { type: 'string', minLength: 1, description: 'Must be a date string parsable by JavaScript Date; ISO 8601 is recommended.', example: '2026-11-28T12:00:00.000Z' },
           zoneCampus: { type: 'string' },
           lieuNom: { type: 'string' },
-          latitude: { type: 'string', description: 'Numeric latitude serialized as a form field.' },
-          longitude: { type: 'string', description: 'Numeric longitude serialized as a form field.' },
+          latitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -90 to 90; empty string is accepted.' },
+          longitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -180 to 180; empty string is accepted.' },
           couleur: { type: 'string' },
           marque: { type: 'string' },
-          contactVisible: { type: 'string', enum: ['true', 'false'] },
-          photos: {
-            type: 'array',
-            maxItems: 3,
-            items: { type: 'string', format: 'binary', description: 'JPG, PNG, or WebP; maximum 5 MiB each.' }
-          }
+          contactVisible: { oneOf: [{ type: 'string', enum: ['true', 'false'] }, { type: 'boolean' }] }
         }
       },
       UpdateDeclarationRequest: {
         type: 'object',
+        minProperties: 1,
         properties: {
           titre: { type: 'string', minLength: 3 },
           description: { type: 'string', minLength: 10 },
           categorie: { type: 'string' },
-          dateEvenement: { type: 'string', description: 'Event date as a date string parsable by JavaScript Date; ISO 8601 is recommended.' },
+          dateEvenement: { type: 'string', minLength: 1, description: 'Must be a date string parsable by JavaScript Date; ISO 8601 is recommended.' },
           zoneCampus: { type: 'string' },
           lieuNom: { type: 'string' },
-          latitude: { type: 'string' },
-          longitude: { type: 'string' },
+          latitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -90 to 90; empty string is accepted.' },
+          longitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -180 to 180; empty string is accepted.' },
           couleur: { type: 'string' },
           marque: { type: 'string' },
-          contactVisible: { type: 'string', enum: ['true', 'false'] },
-          photos: {
-            type: 'array',
-            maxItems: 3,
-            items: { type: 'string', format: 'binary', description: 'JPG, PNG, or WebP; maximum 5 MiB each.' }
-          }
+          contactVisible: { oneOf: [{ type: 'string', enum: ['true', 'false'] }, { type: 'boolean' }] }
         }
       },
       Pagination: {

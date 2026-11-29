@@ -381,6 +381,23 @@ const openApiDocument = {
         }, [400, 401, 403, 429, 500])
       })
     },
+    '/api/declarations/': {
+      post: operation({
+        summary: 'Create a declaration (with trailing slash)',
+        description: 'Accepts JSON or URL-encoded fields. Coordinates must be numeric strings within latitude/longitude ranges; contactVisible accepts a boolean or the string true/false. The authenticated user is the declarant.',
+        tag: 'Declarations',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: schemaRef('CreateDeclarationRequest') },
+            'application/x-www-form-urlencoded': { schema: schemaRef('CreateDeclarationRequest') }
+          }
+        },
+        responses: successWithErrors({
+          201: successResponse('Declaration created', schemaRef('Declaration'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
     '/api/declarations/{id}/validate': {
       patch: operation({
         summary: 'Approve a pending declaration',
@@ -1197,18 +1214,23 @@ const openApiDocument = {
         type: 'object',
         required: ['type', 'titre', 'description', 'categorie', 'dateEvenement'],
         properties: {
-          type: typeDeclaration,
-          titre: { type: 'string', minLength: 3 },
-          description: { type: 'string', minLength: 10 },
-          categorie: { type: 'string', minLength: 1 },
-          dateEvenement: { type: 'string', minLength: 1, description: 'Must be a date string parsable by JavaScript Date; ISO 8601 is recommended.', example: '2026-11-28T12:00:00.000Z' },
-          zoneCampus: { type: 'string' },
-          lieuNom: { type: 'string' },
-          latitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -90 to 90; empty string is accepted.' },
-          longitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -180 to 180; empty string is accepted.' },
-          couleur: { type: 'string' },
-          marque: { type: 'string' },
-          contactVisible: { oneOf: [{ type: 'string', enum: ['true', 'false'] }, { type: 'boolean' }] }
+          type: {
+            type: 'string',
+            enum: ['PERDU', 'TROUVE'],
+            example: 'TROUVE',
+            description: 'Type de déclaration (PERDU ou TROUVE)'
+          },
+          titre: { type: 'string', minLength: 3, example: 'Montre trouvée' },
+          description: { type: 'string', minLength: 10, example: 'J\'ai trouvé une montre à la bibliothèque samedi 28 novembre' },
+          categorie: { type: 'string', minLength: 1, example: 'Accessoire' },
+          dateEvenement: { type: 'string', minLength: 1, description: 'Must be a date string parsable by JavaScript Date; ISO 8601 is recommended.', example: '2026-11-28' },
+          zoneCampus: { type: 'string', example: 'ISAMM' },
+          lieuNom: { type: 'string', example: 'Bibliothèque ISAMM' },
+          latitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -90 to 90; empty string is accepted.', example: '36.8123' },
+          longitude: { type: 'string', pattern: '^$|^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$', description: 'Numeric string from -180 to 180; empty string is accepted.', example: '10.1234' },
+          couleur: { type: 'string', example: 'Gris' },
+          marque: { type: 'string', example: 'Parfois' },
+          contactVisible: { oneOf: [{ type: 'string', enum: ['true', 'false'] }, { type: 'boolean' }], example: 'true' }
         }
       },
       UpdateDeclarationRequest: {

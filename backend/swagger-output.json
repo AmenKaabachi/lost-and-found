@@ -1185,7 +1185,8 @@
     },
     "/api/declarations/": {
       "post": {
-        "description": "",
+        "summary": "Create a declaration",
+        "description": "Créer une déclaration d'objet perdu ou trouvé.",
         "parameters": [
           {
             "name": "authorization",
@@ -1196,36 +1197,72 @@
           }
         ],
         "responses": {
-          "default": {
-            "description": ""
+          "201": {
+            "description": "Declaration created"
+          },
+          "400": {
+            "description": "Validation error"
           }
         },
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "type",
+                  "titre",
+                  "description",
+                  "categorie",
+                  "dateEvenement"
+                ],
                 "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "PERDU",
+                      "TROUVE"
+                    ],
+                    "example": "TROUVE",
+                    "description": "PERDU ou TROUVE"
+                  },
                   "titre": {
-                    "example": "any"
+                    "type": "string",
+                    "example": "Montre trouvée"
                   },
                   "description": {
-                    "example": "any"
-                  },
-                  "lieuNom": {
-                    "example": "any"
-                  },
-                  "zoneCampus": {
-                    "example": "any"
+                    "type": "string",
+                    "example": "J'ai trouvé une montre à la bibliothèque samedi 28 novembre"
                   },
                   "categorie": {
-                    "example": "any"
+                    "type": "string",
+                    "example": "Accessoire"
+                  },
+                  "dateEvenement": {
+                    "type": "string",
+                    "example": "2026-11-28",
+                    "description": "Format YYYY-MM-DD"
+                  },
+                  "lieuNom": {
+                    "type": "string",
+                    "example": "Bibliothèque ISAMM"
+                  },
+                  "zoneCampus": {
+                    "type": "string",
+                    "example": "ISAMM"
                   },
                   "couleur": {
-                    "example": "any"
+                    "type": "string",
+                    "example": "Gris"
                   },
                   "marque": {
-                    "example": "any"
+                    "type": "string",
+                    "example": "Parfois"
+                  },
+                  "contactVisible": {
+                    "type": "string",
+                    "example": "true"
                   }
                 }
               }

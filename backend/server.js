@@ -12,6 +12,7 @@ import { generalLimiter } from './src/middlewares/rateLimiter.js';
 import authRoutes from './src/routes/authRoutes.js';
 import userRoutes from './src/routes/userRoutes.js';
 import declarationRoutes from './src/routes/declarationRoutes.js';
+import searchRoutes from './src/routes/search/searchRoutes.js';
 import logger from './src/errors/logging/logger.js';
 
 dotenv.config();
@@ -32,6 +33,7 @@ app.use(generalLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/declarations', declarationRoutes);
+app.use('/api/search', searchRoutes);
 
 // 404 + Handler global d'erreurs
 app.use(notFoundHandler);
@@ -39,6 +41,6 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 connectDB().then(() => {
-    
+
   app.listen(PORT, () => logger.info(` Server running on port ${PORT}`));
 });

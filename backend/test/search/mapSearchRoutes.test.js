@@ -92,8 +92,9 @@ test('Map route validates inputs and returns success', async (t) => {
 
   for (const [language, expectedMessage] of [
     ['fr', 'Latitude invalide'],
-    ['ar', 'Latitude invalide'],
-    ['xx', 'Latitude invalide']
+    ['ar', 'خط العرض غير صالح'],
+    ['en', 'Invalid latitude'],
+    ['xx', 'Invalid latitude']
   ]) {
     const response = await fetch(
       `${baseUrl}/api/search/map?minLat=abc&maxLat=36.83&minLng=10.17&maxLng=10.20`,

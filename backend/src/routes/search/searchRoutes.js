@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { authMiddleware } from '../../middlewares/auth.js';
-import { validateRequest } from '../../errors/validation/validateRequest.js';
+import { validateSearch } from '../../errors/validation/validateSearch.js';
 import {
   declarationsSearchLimiter,
   mapSearchLimiter,
@@ -37,21 +37,21 @@ const dateQuery = z.union([
   z.string().regex(isoDateOnly),
   z.string().datetime({ offset: true })
 ]).refine(isValidDateValue, {
-  message: 'Date ISO invalide'
+  message: 'SEARCH_INVALID_ISO_DATE'
 });
 
 const latitudeQuery = z.string()
-  .regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/, 'Latitude invalide')
+  .regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/, 'SEARCH_INVALID_LATITUDE')
   .transform(Number)
   .pipe(z.number().finite().min(-90).max(90));
 
 const longitudeQuery = z.string()
-  .regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/, 'Longitude invalide')
+  .regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/, 'SEARCH_INVALID_LONGITUDE')
   .transform(Number)
   .pipe(z.number().finite().min(-180).max(180));
 
 const radiusQuery = z.string()
-  .regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/, 'Radius invalide')
+  .regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/, 'SEARCH_INVALID_RADIUS')
   .transform(Number)
   .pipe(z.number().finite().positive().max(2000));
 
@@ -59,7 +59,7 @@ const declarationSearchQuerySchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   type: z.enum(Object.values(TypeDeclaration)).optional(),
   categorie: z.string().refine((value) => mongoose.Types.ObjectId.isValid(value), {
-    message: 'Identifiant de catégorie invalide'
+    message: 'SEARCH_INVALID_CATEGORY_ID'
   }).optional(),
   couleur: z.string().trim().min(1).max(100).optional(),
   marque: z.string().trim().min(1).max(100).optional(),
@@ -71,13 +71,13 @@ const declarationSearchQuerySchema = z.object({
   lat: latitudeQuery.optional(),
   lng: longitudeQuery.optional(),
   radius: radiusQuery.optional(),
-  page: z.string().regex(/^\d+$/, 'page doit être un entier positif')
+  page: z.string().regex(/^\d+$/, 'SEARCH_PAGE_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().safe())
     .optional()
     .default('1')
     .transform((value) => typeof value === 'number' ? value : Number(value)),
-  limit: z.string().regex(/^\d+$/, 'limit doit être un entier positif')
+  limit: z.string().regex(/^\d+$/, 'SEARCH_LIMIT_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().max(50).safe())
     .optional()
@@ -88,7 +88,7 @@ const declarationSearchQuerySchema = z.object({
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['dateFin'],
-      message: 'dateFin doit être postérieure ou égale à dateDebut'
+      message: 'SEARCH_DATE_FIN_BEFORE_DATE_DEBUT'
     });
   }
   if (query.sort === 'distance') {
@@ -96,14 +96,14 @@ const declarationSearchQuerySchema = z.object({
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['lat'],
-        message: 'lat est obligatoire pour le tri par distance'
+        message: 'SEARCH_LAT_REQUIRED_FOR_DISTANCE'
       });
     }
     if (query.lng === undefined) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['lng'],
-        message: 'lng est obligatoire pour le tri par distance'
+        message: 'SEARCH_LNG_REQUIRED_FOR_DISTANCE'
       });
     }
   }
@@ -112,14 +112,14 @@ const declarationSearchQuerySchema = z.object({
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['lat'],
-        message: 'lat est obligatoire pour le filtre radius'
+        message: 'SEARCH_LAT_REQUIRED_FOR_RADIUS'
       });
     }
     if (query.lng === undefined) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['lng'],
-        message: 'lng est obligatoire pour le filtre radius'
+        message: 'SEARCH_LNG_REQUIRED_FOR_RADIUS'
       });
     }
   }
@@ -132,9 +132,9 @@ const mapSearchQuerySchema = z.object({
   maxLng: longitudeQuery,
   type: z.enum(Object.values(TypeDeclaration)).optional(),
   categorie: z.string().refine((value) => mongoose.Types.ObjectId.isValid(value), {
-    message: 'Identifiant de catégorie invalide'
+    message: 'SEARCH_INVALID_CATEGORY_ID'
   }).optional(),
-  limit: z.string().regex(/^\d+$/, 'limit doit être un entier positif')
+  limit: z.string().regex(/^\d+$/, 'SEARCH_LIMIT_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().max(100).safe())
     .optional()
@@ -144,21 +144,21 @@ const mapSearchQuerySchema = z.object({
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['maxLat'],
-      message: 'maxLat doit être supérieur à minLat'
+      message: 'SEARCH_MAX_LAT_GREATER'
     });
   }
   if (query.minLng >= query.maxLng) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['maxLng'],
-      message: 'maxLng doit être supérieur à minLng'
+      message: 'SEARCH_MAX_LNG_GREATER'
     });
   }
 });
 
 const suggestionsQuerySchema = z.object({
   q: z.string().trim().min(2).max(100),
-  limit: z.string().regex(/^\d+$/, 'limit doit être un entier positif')
+  limit: z.string().regex(/^\d+$/, 'SEARCH_LIMIT_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().max(10).safe())
     .optional()
@@ -167,7 +167,7 @@ const suggestionsQuerySchema = z.object({
 
 const recentQuerySchema = z.object({
   type: z.enum(Object.values(TypeDeclaration)).optional(),
-  limit: z.string().regex(/^\d+$/, 'limit doit être un entier positif')
+  limit: z.string().regex(/^\d+$/, 'SEARCH_LIMIT_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().max(20).safe())
     .optional()
@@ -194,12 +194,12 @@ const createSavedSearchSchema = z.object({
 });
 
 const savedSearchIdParamsSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Identifiant invalide')
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'SEARCH_INVALID_ID')
 });
 
 const notificationsQuerySchema = z.object({
   lue: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
-  limit: z.string().regex(/^\d+$/, 'limit doit être un entier positif')
+  limit: z.string().regex(/^\d+$/, 'SEARCH_LIMIT_POSITIVE_INTEGER')
     .transform(Number)
     .pipe(z.number().int().positive().max(50).safe())
     .optional()
@@ -207,7 +207,7 @@ const notificationsQuerySchema = z.object({
 });
 
 const notificationIdParamsSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Identifiant invalide')
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'SEARCH_INVALID_ID')
 });
 
 // 4. Middleware
@@ -217,37 +217,37 @@ router.use(authMiddleware);
 router.get(
   '/declarations',
   declarationsSearchLimiter,
-  validateRequest(declarationSearchQuerySchema, 'query'),
+  validateSearch(declarationSearchQuerySchema, 'query'),
   declarationSearchController.searchDeclarations
 );
 router.get(
   '/map',
   mapSearchLimiter,
-  validateRequest(mapSearchQuerySchema, 'query'),
+  validateSearch(mapSearchQuerySchema, 'query'),
   declarationSearchController.searchMap
 );
 router.get(
   '/suggestions',
   suggestionsLimiter,
-  validateRequest(suggestionsQuerySchema, 'query'),
+  validateSearch(suggestionsQuerySchema, 'query'),
   declarationSearchController.getSuggestions
 );
 router.get(
   '/recent',
   recentSearchLimiter,
-  validateRequest(recentQuerySchema, 'query'),
+  validateSearch(recentQuerySchema, 'query'),
   declarationSearchController.getRecentDeclarations
 );
 router.get(
   '/filters',
   filtersSearchLimiter,
-  validateRequest(filtersQuerySchema, 'query'),
+  validateSearch(filtersQuerySchema, 'query'),
   declarationSearchController.getSearchFilters
 );
 router.post(
   '/saved',
   savedSearchWriteLimiter,
-  validateRequest(createSavedSearchSchema),
+  validateSearch(createSavedSearchSchema),
   declarationSearchController.createSavedSearch
 );
 router.get(
@@ -258,13 +258,13 @@ router.get(
 router.delete(
   '/saved/:id',
   savedSearchWriteLimiter,
-  validateRequest(savedSearchIdParamsSchema, 'params'),
+  validateSearch(savedSearchIdParamsSchema, 'params'),
   declarationSearchController.deleteSavedSearch
 );
 router.get(
   '/notifications',
   notificationsReadLimiter,
-  validateRequest(notificationsQuerySchema, 'query'),
+  validateSearch(notificationsQuerySchema, 'query'),
   declarationSearchController.listNotifications
 );
 router.patch(
@@ -275,7 +275,7 @@ router.patch(
 router.patch(
   '/notifications/:id/read',
   notificationsWriteLimiter,
-  validateRequest(notificationIdParamsSchema, 'params'),
+  validateSearch(notificationIdParamsSchema, 'params'),
   declarationSearchController.markNotificationRead
 );
 

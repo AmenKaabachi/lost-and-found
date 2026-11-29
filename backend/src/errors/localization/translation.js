@@ -22,6 +22,14 @@ export const translations = {
     statusTransitionForbidden: 'Status transition not allowed',
     declarationNotPending: 'Declaration is not pending moderation',
     internalError: 'An internal server error occurred',
+    operationCompleted: 'Operation completed successfully',
+    savedSearch: 'Saved search',
+    notification: 'Notification',
+    savedSearchConflict: 'You already saved this search',
+    alertEmailDisabled: 'Email notifications are disabled in your profile',
+    savedSearchMatchTitle: 'New declaration matching your saved search',
+    savedSearchMatchBody: (title) => `A new declaration matches your saved search: ${title}`,
+    savedSearchMatchBodyUnavailable: 'A new declaration matching your saved search was published',
 
     email: {
       // Vérification (code 6 chiffres)
@@ -42,7 +50,11 @@ export const translations = {
       suspendedGreeting: (name) => `Hello ${name},`,
       suspendedBody: 'Your Lost & Found account has been suspended.',
       suspendedReason: (motif) => `Reason: ${motif}`,
-      suspendedFooter: 'For more information, contact the Lost & Found office.'
+      suspendedFooter: 'For more information, contact the Lost & Found office.',
+      savedSearchMatchSubject: 'A saved search found a matching declaration',
+      savedSearchMatchGreeting: (name) => `Hello ${name},`,
+      savedSearchMatchBody: (searchName, title) => `The declaration “${title}” matches your saved search “${searchName}”.`,
+      savedSearchMatchFooter: 'You received this message because email alerts are enabled for this saved search.'
     },
 
     // (Réservé pour la vérification par lien — non utilisé par email.js actuellement)
@@ -69,6 +81,14 @@ export const translations = {
     statusTransitionForbidden: 'Transition de statut non autorisée',
     declarationNotPending: 'La déclaration n\'est pas en attente de modération',
     internalError: 'Une erreur interne est survenue',
+    operationCompleted: 'Opération effectuée avec succès',
+    savedSearch: 'Recherche enregistrée',
+    notification: 'Notification',
+    savedSearchConflict: 'Vous avez déjà enregistré cette recherche',
+    alertEmailDisabled: 'Les notifications par email sont désactivées dans votre profil',
+    savedSearchMatchTitle: 'Nouvelle déclaration correspondant à votre recherche enregistrée',
+    savedSearchMatchBody: (title) => `Une nouvelle déclaration correspond à votre recherche enregistrée : ${title}`,
+    savedSearchMatchBodyUnavailable: 'Une nouvelle déclaration correspondant à votre recherche enregistrée a été publiée',
 
     email: {
       verificationSubject: 'Vérifiez votre adresse email',
@@ -86,7 +106,11 @@ export const translations = {
       suspendedGreeting: (name) => `Bonjour ${name},`,
       suspendedBody: 'Votre compte Lost & Found a été suspendu.',
       suspendedReason: (motif) => `Motif : ${motif}`,
-      suspendedFooter: 'Pour plus d\'informations, contactez le bureau d\'objets trouvés.'
+      suspendedFooter: 'Pour plus d\'informations, contactez le bureau d\'objets trouvés.',
+      savedSearchMatchSubject: 'Une recherche enregistrée a trouvé une déclaration correspondante',
+      savedSearchMatchGreeting: (name) => `Bonjour ${name},`,
+      savedSearchMatchBody: (searchName, title) => `La déclaration « ${title} » correspond à votre recherche enregistrée « ${searchName} ».`,
+      savedSearchMatchFooter: 'Vous recevez ce message car les alertes par email sont activées pour cette recherche enregistrée.'
     },
 
     verificationSuccess: 'Email vérifié avec succès',
@@ -112,6 +136,14 @@ export const translations = {
     statusTransitionForbidden: 'الانتقال بين الحالات غير مسموح',
     declarationNotPending: 'الإعلان ليس قيد المراجعة',
     internalError: 'حدث خطأ داخلي في الخادم',
+    operationCompleted: 'تمت العملية بنجاح',
+    savedSearch: 'البحث المحفوظ',
+    notification: 'الإشعار',
+    savedSearchConflict: 'لقد قمت بحفظ هذا البحث من قبل',
+    alertEmailDisabled: 'إشعارات البريد الإلكتروني معطلة في ملفك الشخصي',
+    savedSearchMatchTitle: 'إعلان جديد يطابق بحثك المحفوظ',
+    savedSearchMatchBody: (title) => `إعلان جديد يطابق بحثك المحفوظ: ${title}`,
+    savedSearchMatchBodyUnavailable: 'تم نشر إعلان جديد يطابق بحثك المحفوظ',
 
     email: {
       verificationSubject: 'تحقق من عنوان بريدك الإلكتروني',
@@ -129,7 +161,11 @@ export const translations = {
       suspendedGreeting: (name) => `مرحباً ${name}،`,
       suspendedBody: 'تم تعليق حسابك على منصة المفقودات والموجودات.',
       suspendedReason: (motif) => `السبب: ${motif}`,
-      suspendedFooter: 'لمزيد من المعلومات، اتصل بمكتب المفقودات.'
+      suspendedFooter: 'لمزيد من المعلومات، اتصل بمكتب المفقودات.',
+      savedSearchMatchSubject: 'عثر بحثك المحفوظ على إعلان مطابق',
+      savedSearchMatchGreeting: (name) => `مرحباً ${name}،`,
+      savedSearchMatchBody: (searchName, title) => `الإعلان « ${title} » يطابق بحثك المحفوظ « ${searchName} ».`,
+      savedSearchMatchFooter: 'تلقيت هذه الرسالة لأن تنبيهات البريد الإلكتروني مفعلة لهذا البحث المحفوظ.'
     },
 
     verificationSuccess: 'تم التحقق من البريد الإلكتروني بنجاح',

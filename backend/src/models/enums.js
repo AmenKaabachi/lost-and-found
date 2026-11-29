@@ -58,6 +58,7 @@ export const StatutGarde = Object.freeze({
 export const StatutCorrespondance = Object.freeze({
   PROPOSEE: 'PROPOSEE',
   A_VERIFIER: 'A_VERIFIER',
+  INCERTAINE: 'INCERTAINE',
   EN_ATTENTE_REPONSE: 'EN_ATTENTE_REPONSE',
   EN_DISCUSSION: 'EN_DISCUSSION',
   EN_CONFLIT: 'EN_CONFLIT',
@@ -98,8 +99,7 @@ export const StatutConflitMatching = Object.freeze({
 export const StatutResolution = Object.freeze({
   EN_ATTENTE: 'EN_ATTENTE',
   VERIFICATION_EN_COURS: 'VERIFICATION_EN_COURS',
-  APPROUVEE: 'APPROUVEE',
-  REMISE_EFFECTUEE: 'REMISE_EFFECTUEE',
+  RESOLUE: 'RESOLUE',
   ECHEC: 'ECHEC',
   ANNULEE: 'ANNULEE'
 });

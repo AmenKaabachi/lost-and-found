@@ -18,11 +18,6 @@ const resolutionSchema = new mongoose.Schema({
     ref: 'Declaration',
     required: true
   },
-  remiseParId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Utilisateur',
-    default: null
-  },
   proprietaireId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Utilisateur',
@@ -32,14 +27,6 @@ const resolutionSchema = new mongoose.Schema({
     type: String,
     enum: Object.values(StatutResolution),
     default: StatutResolution.EN_ATTENTE
-  },
-  dateRemise: {
-    type: Date,
-    default: null
-  },
-  notes: {
-    type: String,
-    default: null
   }
 }, { timestamps: true });
 

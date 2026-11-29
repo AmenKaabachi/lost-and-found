@@ -2,6 +2,7 @@
 import mongoose from 'mongoose';
 
 import Correspondance from '../models/Correspondance.js';
+import ConflitMatching from '../models/ConflitMatching.js';
 import Declaration from '../models/Declaration.js';
 import Conversation from '../models/Conversation.js';
 import Message from '../models/Message.js';
@@ -14,7 +15,8 @@ import {
   StatutCorrespondance,
   StatutReponseCorrespondance,
   DecisionFinaleCorrespondance,
-  StatutResolution
+  StatutResolution,
+  StatutConflitMatching
 } from '../models/enums.js';
 
 import { AppError } from '../errors/core/AppError.js';
@@ -24,6 +26,16 @@ import { sendSuccess } from '../errors/core/responseHelpers.js';
 import { asyncHandler } from '../errors/middleware/asyncHandler.js';
 
 import { registerUserDisagreement } from '../modules/matching/conflictService.js';
+import { getCorrespondenceStatusFromResponses } from '../modules/matching/matchResponseStatus.js';
+
+const competingCorrespondenceStatuses = [
+  StatutCorrespondance.PROPOSEE,
+  StatutCorrespondance.A_VERIFIER,
+  StatutCorrespondance.INCERTAINE,
+  StatutCorrespondance.EN_ATTENTE_REPONSE,
+  StatutCorrespondance.EN_DISCUSSION,
+  StatutCorrespondance.EN_CONFLIT
+];
 
 const validateObjectId = (id, m) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -163,7 +175,7 @@ export const getMatchConversation = asyncHandler(async (req, res) => {
     throw new AppError(
       409,
       ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
-      'La conversation est disponible uniquement lorsque les deux déclarants ont accepté la correspondance.'
+      'La conversation est disponible après acceptation des deux déclarants ou lorsqu’un déclarant accepte et l’autre est incertain.'
     );
   }
 
@@ -295,6 +307,8 @@ export const respondToMatch = asyncHandler(async (req, res) => {
     ![
       StatutCorrespondance.PROPOSEE,
       StatutCorrespondance.A_VERIFIER,
+      StatutCorrespondance.INCERTAINE,
+      StatutCorrespondance.EN_DISCUSSION,
       StatutCorrespondance.EN_ATTENTE_REPONSE
     ].includes(correspondence.statut)
   ) {
@@ -311,15 +325,46 @@ export const respondToMatch = asyncHandler(async (req, res) => {
       : 'reponseDeclarantTrouve';
 
   const currentResponse = correspondence[responseField];
+  const isUncertainFollowup =
+    currentResponse.statut === StatutReponseCorrespondance.INCERTAINE;
 
   if (
-    currentResponse.statut !==
-    StatutReponseCorrespondance.EN_ATTENTE
+    currentResponse.statut !== StatutReponseCorrespondance.EN_ATTENTE &&
+    !isUncertainFollowup
   ) {
     throw new AppError(
       409,
       ERROR_CODES.CONFLICT,
       'Vous avez déjà répondu à cette correspondance.'
+    );
+  }
+
+  if (
+    isUncertainFollowup &&
+    ![
+      StatutReponseCorrespondance.ACCEPTEE,
+      StatutReponseCorrespondance.REFUSEE
+    ].includes(reponse)
+  ) {
+    throw new AppError(
+      409,
+      ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
+      'Après une réponse INCERTAINE, vous devez choisir ACCEPTEE ou REFUSEE.'
+    );
+  }
+
+  if (
+    isUncertainFollowup &&
+    ![
+      StatutCorrespondance.A_VERIFIER,
+      StatutCorrespondance.INCERTAINE,
+      StatutCorrespondance.EN_DISCUSSION
+    ].includes(correspondence.statut)
+  ) {
+    throw new AppError(
+      409,
+      ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
+      'Cette réponse incertaine ne peut plus être modifiée.'
     );
   }
 
@@ -339,35 +384,10 @@ export const respondToMatch = asyncHandler(async (req, res) => {
       ? reponse
       : correspondence.reponseDeclarantTrouve.statut;
 
-  if (
-    lostResponse === StatutReponseCorrespondance.REFUSEE &&
-    foundResponse === StatutReponseCorrespondance.REFUSEE
-  ) {
-    correspondence.statut = StatutCorrespondance.REJETEE;
-  } else if (
-    (
-      lostResponse === StatutReponseCorrespondance.ACCEPTEE &&
-      foundResponse === StatutReponseCorrespondance.REFUSEE
-    ) ||
-    (
-      lostResponse === StatutReponseCorrespondance.REFUSEE &&
-      foundResponse === StatutReponseCorrespondance.ACCEPTEE
-    )
-  ) {
-    correspondence.statut = StatutCorrespondance.EN_CONFLIT;
-  } else if (
-    lostResponse === StatutReponseCorrespondance.INCERTAINE ||
-    foundResponse === StatutReponseCorrespondance.INCERTAINE
-  ) {
-    correspondence.statut = StatutCorrespondance.A_VERIFIER;
-  } else if (
-    lostResponse === StatutReponseCorrespondance.ACCEPTEE &&
-    foundResponse === StatutReponseCorrespondance.ACCEPTEE
-  ) {
-    correspondence.statut = StatutCorrespondance.EN_DISCUSSION;
-  } else {
-    correspondence.statut = StatutCorrespondance.EN_ATTENTE_REPONSE;
-  }
+  correspondence.statut = getCorrespondenceStatusFromResponses(
+    lostResponse,
+    foundResponse
+  );
 
   await correspondence.save();
 
@@ -417,10 +437,11 @@ export const respondToMatch = asyncHandler(async (req, res) => {
  *
  * Si les deux déclarants confirment :
  * - Correspondance => VALIDEE
- * - Déclarations => RESOLUTION_IN_PROGRESS
- * - Création d'une Resolution.
+ * - Déclarations => MATCH_FOUND
+ * - Création d'une résolution clôturée sans remise physique.
  *
- * Les trois opérations sont réalisées dans une transaction MongoDB.
+ * La validation et l'annulation des correspondances concurrentes sont
+ * réalisées dans une transaction MongoDB.
  */
 export const submitFinalDecision = asyncHandler(async (req, res) => {
   const m = translations[req.locale];
@@ -458,10 +479,13 @@ export const submitFinalDecision = asyncHandler(async (req, res) => {
   let resolution = null;
   let side = null;
   let bothConfirmed = false;
+  let cancelledCorrespondences = [];
 
   try {
     await session.withTransaction(
       async () => {
+        cancelledCorrespondences = [];
+
         // Recharger les données à l'intérieur de la transaction.
         correspondence = await loadCorrespondence(
           req.params.id,
@@ -578,12 +602,12 @@ export const submitFinalDecision = asyncHandler(async (req, res) => {
               correspondanceId: correspondence._id
             },
             {
+              $set: { statut: StatutResolution.RESOLUE },
               $setOnInsert: {
                 correspondanceId: correspondence._id,
                 declarationPerdueId: lostDeclaration._id,
                 declarationTrouveeId: foundDeclaration._id,
-                proprietaireId: lostDeclaration.declarantId._id,
-                statut: StatutResolution.EN_ATTENTE
+                proprietaireId: lostDeclaration.declarantId._id
               }
             },
             {
@@ -607,9 +631,7 @@ export const submitFinalDecision = asyncHandler(async (req, res) => {
               isDeleted: false
             },
             {
-              $set: {
-                statut: StatutDeclaration.RESOLUTION_IN_PROGRESS
-              }
+              $set: { statut: StatutDeclaration.MATCH_FOUND }
             },
             {
               session
@@ -622,6 +644,62 @@ export const submitFinalDecision = asyncHandler(async (req, res) => {
               ERROR_CODES.STATUS_TRANSITION_FORBIDDEN,
               'Impossible de mettre à jour les statuts des deux déclarations.'
             );
+          }
+
+          const competingMatches = await Correspondance.find({
+            _id: { $ne: correspondence._id },
+            $or: [
+              { declarationPerdueId: lostDeclaration._id },
+              { declarationTrouveeId: lostDeclaration._id },
+              { declarationPerdueId: foundDeclaration._id },
+              { declarationTrouveeId: foundDeclaration._id }
+            ],
+            statut: { $in: competingCorrespondenceStatuses }
+          })
+            .populate({
+              path: 'declarationPerdueId',
+              populate: { path: 'declarantId', select: '_id' }
+            })
+            .populate({
+              path: 'declarationTrouveeId',
+              populate: { path: 'declarantId', select: '_id' }
+            })
+            .session(session);
+
+          for (const competingMatch of competingMatches) {
+            competingMatch.statut = StatutCorrespondance.ANNULEE;
+            await competingMatch.save({ session });
+
+            const participantIds = [
+              competingMatch.declarationPerdueId?.declarantId?._id,
+              competingMatch.declarationTrouveeId?.declarantId?._id
+            ].filter(Boolean);
+
+            cancelledCorrespondences.push({
+              id: competingMatch._id,
+              score: competingMatch.score,
+              participantIds
+            });
+          }
+
+          if (cancelledCorrespondences.length > 0) {
+            const cancelledIds = cancelledCorrespondences.map(
+              competingMatch => competingMatch.id
+            );
+            const activeConflicts = await ConflitMatching.find({
+              correspondanceIds: {
+                $in: [correspondence._id, ...cancelledIds]
+              },
+              statut: { $ne: StatutConflitMatching.RESOLU }
+            }).session(session);
+
+            for (const conflict of activeConflicts) {
+              conflict.statut = StatutConflitMatching.RESOLU;
+              conflict.dateResolution = new Date();
+              conflict.commentaireResolution =
+                `Conflit clos après validation de la correspondance ${correspondence._id}.`;
+              await conflict.save({ session });
+            }
           }
         } else if (
           lostDecision === DecisionFinaleCorrespondance.REJETEE &&
@@ -694,11 +772,35 @@ export const submitFinalDecision = asyncHandler(async (req, res) => {
     })
   ]);
 
+  await Promise.all(
+    cancelledCorrespondences.flatMap(competingMatch => [
+      createAudit({
+        userId: req.user._id,
+        correspondenceId: competingMatch.id,
+        action: 'ANNULATION_CORRESPONDANCE_CONCURRENTE',
+        details: {
+          correspondanceValideeId: correspondence._id,
+          score: competingMatch.score
+        }
+      }),
+      ...competingMatch.participantIds.map(recipientId =>
+        createNotification({
+          recipientId,
+          type: 'CORRESPONDANCE_ANNULEE',
+          title: 'Correspondance annulée',
+          content: 'Une autre correspondance liée à votre déclaration a été confirmée.',
+          correspondenceId: competingMatch.id
+        })
+      )
+    ])
+  );
+
   return sendSuccess(
     res,
     {
       correspondance,
       resolution,
+      correspondancesConcurrentesAnnulees: cancelledCorrespondences.length,
       statut: correspondence.statut
     },
     'Votre décision finale a été enregistrée.'

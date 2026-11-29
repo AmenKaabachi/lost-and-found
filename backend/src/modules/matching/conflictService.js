@@ -11,6 +11,9 @@ import {
   TypeConflitMatching,
   StatutConflitMatching
 } from '../../models/enums.js';
+import {
+  createAutomaticConflictInformationRequests
+} from './conflictAutomationService.js';
 
 const SCORE_TOLERANCE = 0.01;
 
@@ -76,6 +79,7 @@ export const detectEqualScoreConflictForFoundDeclaration = async (
 
   if (correspondences.length < 2) {
     if (existingConflict) {
+      await createAutomaticConflictInformationRequests(existingConflict);
       return {
         success: true,
         hasConflict: true,
@@ -106,6 +110,7 @@ export const detectEqualScoreConflictForFoundDeclaration = async (
   if (equalBestMatches.length < 2) {
     // Ne jamais fermer automatiquement un conflit existant.
     if (existingConflict) {
+      await createAutomaticConflictInformationRequests(existingConflict);
       return {
         success: true,
         hasConflict: true,
@@ -185,6 +190,7 @@ export const detectEqualScoreConflictForFoundDeclaration = async (
       }
     }
   );
+  await createAutomaticConflictInformationRequests(conflict);
 
   return {
     success: true,
@@ -293,6 +299,7 @@ export const registerUserDisagreement = async (correspondanceId) => {
     declarationTrouveeId: correspondence.declarationTrouveeId,
     correspondanceIds: [correspondence._id]
   });
+  await createAutomaticConflictInformationRequests(conflict);
 
   return {
     success: true,

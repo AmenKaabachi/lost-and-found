@@ -59,13 +59,15 @@ const jsonBody = (schema, description = 'Request payload') => ({
   }
 });
 
-const pathId = (description = 'MongoDB ObjectId') => ({
-  name: 'id',
+const pathParameter = (name, description = 'MongoDB ObjectId') => ({
+  name,
   in: 'path',
   required: true,
   description,
   schema: { type: 'string', pattern: '^[0-9a-fA-F]{24}$' }
 });
+
+const pathId = (description = 'MongoDB ObjectId') => pathParameter('id', description);
 
 const query = (name, description, schema, required = false) => ({
   name,
@@ -89,7 +91,7 @@ const successWithErrors = (response, codes = [400, 401, 403, 404, 409, 429, 500]
 const typeDeclaration = { type: 'string', enum: ['PERDU', 'TROUVE'] };
 const declarationStatus = {
   type: 'string',
-  enum: ['ACTIVE', 'EN_ATTENTE', 'REFUSEE', 'MASQUEE', 'ANNULEE', 'RESTITUEE']
+  enum: ['ACTIVE', 'EN_ATTENTE', 'REFUSEE', 'MASQUEE', 'ANNULEE', 'RESTITUEE', 'MATCH_FOUND', 'RESOLUTION_IN_PROGRESS', 'RESOLVED', 'CANCELLED']
 };
 const idString = { type: 'string', pattern: '^[0-9a-fA-F]{24}$' };
 const nullableString = { type: 'string', nullable: true };
@@ -100,7 +102,7 @@ const openApiDocument = {
   info: {
     title: 'Lost & Found API',
     version: '1.0.0',
-    description: 'Authentication, account, declaration, search, map, saved-search, and notification API.'
+    description: 'Authentication, account, declaration, matching, search, map, saved-search, and notification API.'
   },
   servers: [{
     url: `http://localhost:${process.env.PORT || '3000'}`,
@@ -111,6 +113,10 @@ const openApiDocument = {
     { name: 'Authentication' },
     { name: 'Users' },
     { name: 'Declarations' },
+    { name: 'Matching' },
+    { name: 'Matching administration' },
+    { name: 'Matching conflicts' },
+    { name: 'Resolutions' },
     { name: 'Search and exploration' }
   ],
   paths: {
@@ -435,6 +441,338 @@ const openApiDocument = {
         tag: 'Declarations',
         parameters: [pathId()],
         responses: successWithErrors({ 200: simpleSuccess })
+      })
+    },
+    '/api/matches/notifications': {
+      get: operation({
+        summary: 'List matching notifications',
+        tag: 'Matching',
+        parameters: [
+          query('page', 'One-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Results per page, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('lue', 'Filter by read status; provide the literal string true or false.', { type: 'string', enum: ['true', 'false'] })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Matching notifications and pagination', schemaRef('MatchingNotificationPage'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/matches/notifications/read-all': {
+      put: operation({
+        summary: 'Mark all matching notifications as read',
+        tag: 'Matching',
+        responses: successWithErrors({
+          200: successResponse('Number of notifications changed', {
+            type: 'object',
+            required: ['modifiedCount'],
+            properties: { modifiedCount: { type: 'integer', minimum: 0 } }
+          })
+        }, [401, 403, 429, 500])
+      })
+    },
+    '/api/matches/notifications/{id}/read': {
+      put: operation({
+        summary: 'Mark an owned matching notification as read',
+        tag: 'Matching',
+        parameters: [pathId('Matching notification MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Updated matching notification', schemaRef('MatchingNotification'))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/matches/settings': {
+      get: operation({
+        summary: 'Get matching settings',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching administration',
+        responses: successWithErrors({
+          200: successResponse('Current matching thresholds and weights', schemaRef('MatchingSettings'))
+        }, [401, 403, 429, 500])
+      }),
+      put: operation({
+        summary: 'Update matching settings',
+        description: 'Requires ADMIN or SUPER_ADMIN. All six weights must sum to 100 and the high-confidence threshold must be at least the minimum score.',
+        tag: 'Matching administration',
+        requestBody: jsonBody(schemaRef('MatchingSettingsRequest')),
+        responses: successWithErrors({
+          200: successResponse('Updated matching settings', schemaRef('MatchingSettings'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/matches/stats': {
+      get: operation({
+        summary: 'Get matching statistics',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching administration',
+        responses: successWithErrors({
+          200: successResponse('Matching totals, status counts, score summary, and open-conflict count', schemaRef('MatchingStats'))
+        }, [401, 403, 429, 500])
+      })
+    },
+    '/api/matches': {
+      get: operation({
+        summary: 'List matches visible to the authenticated user',
+        description: 'Members see matches involving their declarations; administrators see matches across the system. Archived matches are excluded.',
+        tag: 'Matching',
+        parameters: [
+          query('page', 'One-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Results per page, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('statut', 'Filter by matching status.', { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] }),
+          query('minScore', 'Minimum match score, 0–100; cannot exceed maxScore.', { type: 'number', minimum: 0, maximum: 100 }),
+          query('maxScore', 'Maximum match score, 0–100; cannot be below minScore.', { type: 'number', minimum: 0, maximum: 100 })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Matches and pagination', schemaRef('MatchPage'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/matches/{id}': {
+      get: operation({
+        summary: 'Get a match',
+        description: 'Requires one of the match participants or an administrator.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Match details', schemaRef('Correspondence'))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/matches/{id}/history': {
+      get: operation({
+        summary: 'Get match audit history',
+        description: 'Requires one of the match participants or an administrator.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Match audit entries', arrayOf(schemaRef('AuditEntry')))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/matches/{id}/conversation': {
+      get: operation({
+        summary: 'Get the match conversation and messages',
+        description: 'Requires one of the match participants or an administrator.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Conversation and its messages', schemaRef('MatchConversation'))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/matches/{id}/messages': {
+      post: operation({
+        summary: 'Send a message in a match conversation',
+        description: 'Message content is trimmed before validation and storage.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('MatchMessageRequest')),
+        responses: successWithErrors({
+          201: successResponse('Created conversation message', schemaRef('MatchMessageResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matches/{id}/response': {
+      patch: operation({
+        summary: 'Submit an initial response to a match',
+        description: 'Only a participant may respond. After INCERTAINE, the follow-up must be ACCEPTEE or REFUSEE.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('MatchingResponseRequest')),
+        responses: successWithErrors({
+          200: successResponse('Recorded response and resulting match status', schemaRef('MatchActionResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matches/{id}/final-decision': {
+      patch: operation({
+        summary: 'Submit a final decision on a match',
+        description: 'Available to participants during EN_DISCUSSION after both initial responses are ACCEPTEE. A resolution is created when both participants confirm.',
+        tag: 'Matching',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('FinalDecisionRequest')),
+        responses: successWithErrors({
+          200: successResponse('Recorded final decision, resulting match status, and optional resolution', schemaRef('FinalDecisionResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matches/{id}/status': {
+      put: operation({
+        summary: 'Update a match status',
+        description: 'Requires ADMIN or SUPER_ADMIN. VALIDEE cannot be assigned or edited through this endpoint.',
+        tag: 'Matching administration',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('MatchStatusRequest')),
+        responses: successWithErrors({
+          200: successResponse('Updated match', schemaRef('Correspondence'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matches/{id}/archive': {
+      post: operation({
+        summary: 'Archive a match',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching administration',
+        parameters: [pathId('Match MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Archived match', schemaRef('Correspondence'))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/admin/matches': {
+      get: operation({
+        summary: 'List matches for administration',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching administration',
+        parameters: [
+          query('page', 'One-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Results per page, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('statut', 'Filter by matching status.', { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] }),
+          query('archived', 'When true, return archived matches; all other values return unarchived matches.', { type: 'string', enum: ['true', 'false'] })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Admin matches and pagination', schemaRef('AdminMatchPage'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/admin/matches/run': {
+      post: operation({
+        summary: 'Queue matching for all active declarations',
+        description: 'Requires ADMIN or SUPER_ADMIN. Returns HTTP 202; declarations already locked are skipped.',
+        tag: 'Matching administration',
+        responses: successWithErrors({
+          202: successResponse('Matching jobs queued', schemaRef('MatchingQueueSummary'))
+        }, [401, 403, 429, 500])
+      })
+    },
+    '/api/admin/matches/run/{declarationId}': {
+      post: operation({
+        summary: 'Queue matching for one active declaration',
+        description: 'Requires ADMIN or SUPER_ADMIN. Returns HTTP 202.',
+        tag: 'Matching administration',
+        parameters: [pathParameter('declarationId', 'Declaration MongoDB ObjectId')],
+        responses: successWithErrors({
+          202: successResponse('Matching job queued', schemaRef('MatchingQueueResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/admin/matches/conflicts': {
+      get: operation({
+        summary: 'List conflicts for administration',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching administration',
+        parameters: [
+          query('page', 'One-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Results per page, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('statut', 'Filter by conflict status.', { type: 'string', enum: ['EN_ATTENTE', 'INFORMATIONS_DEMANDEES', 'EN_REEVALUATION', 'RESOLU'] })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Admin conflicts and pagination', schemaRef('AdminConflictPage'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/matching/conflicts': {
+      get: operation({
+        summary: 'List matching conflicts',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching conflicts',
+        parameters: [
+          query('page', 'One-based page number (defaults to 1).', { type: 'integer', minimum: 1, default: 1 }),
+          query('limit', 'Results per page, 1–100 (defaults to 20).', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
+          query('type', 'Filter by conflict type.', { type: 'string', enum: ['EGALITE_SCORE', 'DESACCORD_UTILISATEURS'] }),
+          query('statut', 'Filter by conflict status.', { type: 'string', enum: ['EN_ATTENTE', 'INFORMATIONS_DEMANDEES', 'EN_REEVALUATION', 'RESOLU'] })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Conflicts and pagination', schemaRef('MatchingConflictPage'))
+        }, [400, 401, 403, 429, 500])
+      })
+    },
+    '/api/matching/conflicts/{id}/request-info': {
+      post: operation({
+        summary: 'Request additional information for a conflict',
+        description: 'Requires ADMIN or SUPER_ADMIN. The recipient must participate in this conflict.',
+        tag: 'Matching conflicts',
+        parameters: [pathId('Conflict MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('ConflictInformationRequest')),
+        responses: successWithErrors({
+          201: successResponse('Created information request', schemaRef('ConflictInformationActionResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matching/conflicts/{id}/informations/{informationId}/respond': {
+      patch: operation({
+        summary: 'Respond to a conflict information request',
+        description: 'Only the information request recipient may respond.',
+        tag: 'Matching conflicts',
+        parameters: [
+          pathId('Conflict MongoDB ObjectId'),
+          pathParameter('informationId', 'Information request MongoDB ObjectId')
+        ],
+        requestBody: jsonBody(schemaRef('ConflictInformationResponseRequest')),
+        responses: successWithErrors({
+          200: successResponse('Saved information response and reevaluation result', schemaRef('ConflictInformationResponseResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matching/conflicts/{id}/relaunch': {
+      post: operation({
+        summary: 'Relaunch matching for a conflict',
+        description: 'Requires ADMIN or SUPER_ADMIN. All requested information must have a response before relaunch.',
+        tag: 'Matching conflicts',
+        parameters: [pathId('Conflict MongoDB ObjectId')],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: schemaRef('ConflictRelaunchRequest') } }
+        },
+        responses: successWithErrors({
+          200: successResponse('Matching reevaluation outcome', schemaRef('ConflictRelaunchResult'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/matching/conflicts/{id}/resolve': {
+      patch: operation({
+        summary: 'Resolve a matching conflict',
+        description: 'Requires ADMIN or SUPER_ADMIN.',
+        tag: 'Matching conflicts',
+        parameters: [pathId('Conflict MongoDB ObjectId')],
+        requestBody: jsonBody(schemaRef('ResolveMatchingConflictRequest')),
+        responses: successWithErrors({
+          200: successResponse('Resolved conflict', schemaRef('MatchingConflict'))
+        }, [400, 401, 403, 404, 409, 429, 500])
+      })
+    },
+    '/api/declarations/{id}/matches': {
+      get: operation({
+        summary: 'List matches for a declaration',
+        description: 'Requires the declaration owner or an administrator.',
+        tag: 'Matching',
+        parameters: [
+          pathId('Declaration MongoDB ObjectId'),
+          query('statut', 'Optional matching status filter.', { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] })
+        ],
+        responses: successWithErrors({
+          200: successResponse('Declaration matches', arrayOf(schemaRef('Correspondence')))
+        }, [400, 401, 403, 404, 429, 500])
+      })
+    },
+    '/api/resolutions': {
+      get: operation({
+        summary: 'List resolutions accessible to the authenticated user',
+        description: 'Members see resolutions involving their declarations; administrators see all resolutions.',
+        tag: 'Resolutions',
+        responses: successWithErrors({
+          200: successResponse('Accessible resolutions', arrayOf(schemaRef('Resolution')))
+        }, [401, 403, 429, 500])
+      })
+    },
+    '/api/resolutions/{id}': {
+      get: operation({
+        summary: 'Get a resolution',
+        description: 'Requires a participant in either declaration or an administrator.',
+        tag: 'Resolutions',
+        parameters: [pathId('Resolution MongoDB ObjectId')],
+        responses: successWithErrors({
+          200: successResponse('Resolution details', schemaRef('Resolution'))
+        }, [400, 401, 403, 404, 429, 500])
       })
     },
     '/api/search/declarations': {
@@ -972,6 +1310,371 @@ const openApiDocument = {
           referenceType: { type: 'string', enum: ['Declaration'] },
           lue: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchResponseState: {
+        type: 'object',
+        properties: {
+          statut: { type: 'string', enum: ['EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'INCERTAINE'] },
+          dateReponse: { type: 'string', format: 'date-time', nullable: true },
+          motif: nullableString
+        }
+      },
+      FinalDecisionState: {
+        type: 'object',
+        properties: {
+          statut: { type: 'string', enum: ['EN_ATTENTE', 'CONFIRMEE', 'REJETEE'] },
+          dateDecision: { type: 'string', format: 'date-time', nullable: true },
+          motif: nullableString
+        }
+      },
+      Correspondence: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          declarationPerdueId: { oneOf: [idString, schemaRef('Declaration')] },
+          declarationTrouveeId: { oneOf: [idString, schemaRef('Declaration')] },
+          score: { type: 'number', minimum: 0, maximum: 100 },
+          methode: { type: 'string' },
+          statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] },
+          archivedAt: { type: 'string', format: 'date-time', nullable: true },
+          reponseDeclarantPerdu: schemaRef('MatchResponseState'),
+          reponseDeclarantTrouve: schemaRef('MatchResponseState'),
+          decisionFinaleDeclarantPerdu: schemaRef('FinalDecisionState'),
+          decisionFinaleDeclarantTrouve: schemaRef('FinalDecisionState'),
+          valideeParId: { oneOf: [idString, schemaRef('UserProfile')], nullable: true },
+          dateValidation: { type: 'string', format: 'date-time', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchPage: {
+        type: 'object',
+        properties: {
+          matches: arrayOf(schemaRef('Correspondence')),
+          total: { type: 'integer', minimum: 0 },
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          pages: { type: 'integer', minimum: 0 }
+        }
+      },
+      AdminMatchPage: schemaRef('MatchPage'),
+      MatchingResponseRequest: {
+        type: 'object',
+        required: ['reponse'],
+        properties: {
+          reponse: { type: 'string', enum: ['ACCEPTEE', 'REFUSEE', 'INCERTAINE'] },
+          motif: { type: 'string', maxLength: 1000, nullable: true, description: 'Optional reason; trimmed by the server.' }
+        }
+      },
+      FinalDecisionRequest: {
+        type: 'object',
+        required: ['decision'],
+        properties: {
+          decision: { type: 'string', enum: ['CONFIRMEE', 'REJETEE'] },
+          motif: { type: 'string', maxLength: 1000, nullable: true, description: 'Optional reason; trimmed by the server.' }
+        }
+      },
+      MatchMessageRequest: {
+        type: 'object',
+        required: ['contenu'],
+        properties: {
+          contenu: { type: 'string', minLength: 1, maxLength: 5000, description: 'Trimmed before validation and storage.' }
+        }
+      },
+      MatchStatusRequest: {
+        type: 'object',
+        required: ['statut'],
+        properties: {
+          statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'REJETEE', 'ANNULEE'] }
+        }
+      },
+      MatchingSettingsWeights: {
+        type: 'object',
+        required: ['semantic', 'category', 'attributes', 'date', 'location', 'profile'],
+        properties: {
+          semantic: { type: 'number', minimum: 0, maximum: 100 },
+          category: { type: 'number', minimum: 0, maximum: 100 },
+          attributes: { type: 'number', minimum: 0, maximum: 100 },
+          date: { type: 'number', minimum: 0, maximum: 100 },
+          location: { type: 'number', minimum: 0, maximum: 100 },
+          profile: { type: 'number', minimum: 0, maximum: 100 }
+        }
+      },
+      MatchingSettingsRequest: {
+        type: 'object',
+        required: ['minimumMatchScore', 'highConfidenceThreshold', 'weights'],
+        description: 'Each number must be between 0 and 100. The six weights must sum to 100 (tolerance 0.001), and highConfidenceThreshold must be greater than or equal to minimumMatchScore.',
+        properties: {
+          minimumMatchScore: { type: 'number', minimum: 0, maximum: 100 },
+          highConfidenceThreshold: { type: 'number', minimum: 0, maximum: 100 },
+          weights: schemaRef('MatchingSettingsWeights')
+        }
+      },
+      MatchingSettings: {
+        type: 'object',
+        properties: {
+          minimumMatchScore: { type: 'number', minimum: 0, maximum: 100 },
+          highConfidenceThreshold: { type: 'number', minimum: 0, maximum: 100 },
+          weights: schemaRef('MatchingSettingsWeights')
+        }
+      },
+      MatchingStats: {
+        type: 'object',
+        properties: {
+          total: { type: 'integer', minimum: 0 },
+          byStatus: arrayOf({
+            type: 'object',
+            properties: {
+              statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] },
+              count: { type: 'integer', minimum: 0 }
+            }
+          }),
+          scores: {
+            type: 'object',
+            properties: {
+              averageScore: { type: 'number', nullable: true },
+              minimumScore: { type: 'number', nullable: true },
+              maximumScore: { type: 'number', nullable: true }
+            }
+          },
+          openConflicts: { type: 'integer', minimum: 0 }
+        }
+      },
+      MatchActionResult: {
+        type: 'object',
+        properties: {
+          correspondance: schemaRef('Correspondence'),
+          statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] }
+        }
+      },
+      FinalDecisionResult: {
+        type: 'object',
+        properties: {
+          correspondance: schemaRef('Correspondence'),
+          resolution: { oneOf: [schemaRef('Resolution'), { type: 'object', nullable: true }] },
+          correspondancesConcurrentesAnnulees: { type: 'integer', minimum: 0 },
+          statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] }
+        }
+      },
+      MatchConversation: {
+        type: 'object',
+        properties: {
+          conversation: schemaRef('Conversation'),
+          messages: arrayOf(schemaRef('MatchMessage'))
+        }
+      },
+      Conversation: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          participantIds: arrayOf({ oneOf: [idString, schemaRef('UserProfile')] }),
+          correspondanceId: { oneOf: [idString, schemaRef('Correspondence')], nullable: true },
+          lastMessageAt: { type: 'string', format: 'date-time', nullable: true },
+          archivee: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchMessage: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          conversationId: idString,
+          expediteurId: { oneOf: [idString, schemaRef('UserProfile')] },
+          contenu: { type: 'string' },
+          luAt: { type: 'string', format: 'date-time', nullable: true },
+          supprimeAt: { type: 'string', format: 'date-time', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchingNotification: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          destinataireId: { oneOf: [idString, schemaRef('UserProfile')] },
+          type: { type: 'string' },
+          titre: { type: 'string' },
+          contenu: { type: 'string' },
+          referenceId: { type: 'string', nullable: true },
+          referenceType: { type: 'string', nullable: true },
+          informationId: { type: 'string', nullable: true },
+          lue: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchingNotificationPage: {
+        type: 'object',
+        properties: {
+          notifications: arrayOf(schemaRef('MatchingNotification')),
+          total: { type: 'integer', minimum: 0 },
+          unread: { type: 'integer', minimum: 0 },
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          pages: { type: 'integer', minimum: 0 }
+        }
+      },
+      MatchingQueueSummary: {
+        type: 'object',
+        properties: {
+          totalActive: { type: 'integer', minimum: 0 },
+          queued: { type: 'integer', minimum: 0 },
+          skippedLocked: { type: 'integer', minimum: 0 }
+        }
+      },
+      MatchingQueueResult: {
+        type: 'object',
+        properties: {
+          declarationId: idString,
+          queued: { type: 'boolean', enum: [true] }
+        }
+      },
+      ConflictInformationRequest: {
+        type: 'object',
+        required: ['destinataireId', 'question'],
+        properties: {
+          destinataireId: idString,
+          question: { type: 'string', minLength: 1, maxLength: 1000, description: 'Trimmed before validation and storage.' }
+        }
+      },
+      ConflictInformationResponseRequest: {
+        type: 'object',
+        required: ['reponse'],
+        properties: {
+          reponse: { type: 'string', minLength: 1, maxLength: 2000, description: 'Trimmed before validation and storage.' }
+        }
+      },
+      ConflictRelaunchRequest: {
+        type: 'object',
+        properties: {
+          motif: { type: 'string', maxLength: 500, description: 'Optional reason; trimmed by the server.' }
+        }
+      },
+      ResolveMatchingConflictRequest: {
+        type: 'object',
+        required: ['commentaire'],
+        properties: {
+          commentaire: { type: 'string', minLength: 1, maxLength: 2000, description: 'Trimmed before validation and storage.' }
+        }
+      },
+      ConflictInformation: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          demandeParId: { oneOf: [idString, schemaRef('UserProfile')], nullable: true },
+          destinataireId: { oneOf: [idString, schemaRef('UserProfile')] },
+          question: { type: 'string' },
+          reponse: nullableString,
+          dateDemande: { type: 'string', format: 'date-time' },
+          dateReponse: { type: 'string', format: 'date-time', nullable: true }
+        }
+      },
+      ConflictRelaunchHistory: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          adminId: { oneOf: [idString, schemaRef('UserProfile')], nullable: true },
+          dateRelance: { type: 'string', format: 'date-time' },
+          motif: nullableString
+        }
+      },
+      MatchingConflict: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          type: { type: 'string', enum: ['EGALITE_SCORE', 'DESACCORD_UTILISATEURS'] },
+          statut: { type: 'string', enum: ['EN_ATTENTE', 'INFORMATIONS_DEMANDEES', 'EN_REEVALUATION', 'RESOLU'] },
+          declarationTrouveeId: { oneOf: [idString, schemaRef('Declaration')], nullable: true },
+          declarationPerdueId: { oneOf: [idString, schemaRef('Declaration')], nullable: true },
+          correspondanceIds: arrayOf({ oneOf: [idString, schemaRef('Correspondence')] }),
+          informationsSupplementaires: arrayOf(schemaRef('ConflictInformation')),
+          historiqueRelances: arrayOf(schemaRef('ConflictRelaunchHistory')),
+          traiteParId: { oneOf: [idString, schemaRef('UserProfile')], nullable: true },
+          dateResolution: { type: 'string', format: 'date-time', nullable: true },
+          commentaireResolution: nullableString,
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchingConflictPage: {
+        type: 'object',
+        properties: {
+          conflicts: arrayOf(schemaRef('MatchingConflict')),
+          total: { type: 'integer', minimum: 0 },
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          pages: { type: 'integer', minimum: 0 }
+        }
+      },
+      AdminConflictPage: schemaRef('MatchingConflictPage'),
+      ConflictInformationActionResult: {
+        type: 'object',
+        properties: {
+          conflictId: idString,
+          information: schemaRef('ConflictInformation')
+        }
+      },
+      ConflictInformationResponseResult: {
+        type: 'object',
+        properties: {
+          conflictId: idString,
+          information: schemaRef('ConflictInformation'),
+          allAnswered: { type: 'boolean' },
+          reevaluation: { type: 'object', nullable: true, additionalProperties: true }
+        }
+      },
+      ConflictRelaunchResult: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean' },
+          conflictId: idString,
+          conflictType: { type: 'string', enum: ['EGALITE_SCORE', 'DESACCORD_UTILISATEURS'] },
+          conflictResolved: { type: 'boolean' },
+          hasEqualScores: { type: 'boolean' },
+          bestScore: { type: 'number', nullable: true },
+          cancelledCorrespondanceIds: arrayOf(idString),
+          bestCorrespondanceId: { type: 'string', nullable: true },
+          equalBestMatches: arrayOf({
+            type: 'object',
+            properties: {
+              correspondanceId: idString,
+              score: { type: 'number', minimum: 0, maximum: 100 }
+            }
+          }),
+          recalculatedMatches: arrayOf({
+            type: 'object',
+            properties: {
+              correspondanceId: idString,
+              score: { type: 'number', minimum: 0, maximum: 100 },
+              confidence: { type: 'number', nullable: true },
+              methode: { type: 'string' },
+              breakdown: { type: 'object', additionalProperties: true },
+              statut: { type: 'string', enum: ['PROPOSEE', 'A_VERIFIER', 'INCERTAINE', 'EN_ATTENTE_REPONSE', 'EN_DISCUSSION', 'EN_CONFLIT', 'VALIDEE', 'REJETEE', 'ANNULEE'] }
+            }
+          }),
+          skipped: { type: 'boolean' },
+          message: { type: 'string' }
+        }
+      },
+      Resolution: {
+        type: 'object',
+        properties: {
+          _id: idString,
+          correspondanceId: { oneOf: [idString, schemaRef('Correspondence')] },
+          declarationPerdueId: { oneOf: [idString, schemaRef('Declaration')] },
+          declarationTrouveeId: { oneOf: [idString, schemaRef('Declaration')] },
+          proprietaireId: { oneOf: [idString, schemaRef('UserProfile')] },
+          statut: { type: 'string', enum: ['EN_ATTENTE', 'VERIFICATION_EN_COURS', 'RESOLUE', 'ECHEC', 'ANNULEE'] },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      },
+      MatchMessageResult: {
+        type: 'object',
+        properties: {
+          message: schemaRef('MatchMessage')
         }
       }
     }

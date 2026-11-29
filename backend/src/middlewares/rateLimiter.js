@@ -11,6 +11,7 @@ const handler = (req, res) => {
     error: { code: 'TOO_MANY_REQUESTS', message: msg, details: null }
   });
 };
+export { handler as rateLimitHandler };
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

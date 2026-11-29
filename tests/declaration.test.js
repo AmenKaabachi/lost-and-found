@@ -76,9 +76,9 @@ const legacyDeclaration = (ownerId, overrides = {}) => {
 const member = () => ({ _id: new ObjectId(), role: 'MEMBRE' });
 const admin = () => ({ _id: new ObjectId(), role: 'ADMIN' });
 
-describe('Déclarations avec photos optionnelles', () => {
-  test('Le schéma conserve photos sans retirer les autres champs', () => {
-    assert.ok(Declaration.schema.path('photos'));
+describe('Déclarations sans photos', () => {
+  test('Le schéma ne contient plus le champ photos', () => {
+    assert.equal(Declaration.schema.path('photos'), undefined);
     for (const field of ['titre', 'description', 'categorieId', 'detailsObjet', 'lieu', 'aiModerationSource']) {
       assert.ok(Declaration.schema.path(field) || Declaration.schema.pathType(field) === 'nested', `champ ${field} conservé`);
     }
@@ -88,19 +88,19 @@ describe('Déclarations avec photos optionnelles', () => {
     assert.deepEqual(Declaration.schema.path('aiModerationSource').enumValues, ['TEXTE', 'IMAGE', null]);
   });
 
-  test('Les routes de création et de modification utilisent le middleware d\'upload', () => {
+  test('Les routes de création et de modification n\'ont plus de middleware d\'upload', () => {
     const routeStack = (method, path) =>
       declarationRoutes.stack.find(l => l.route?.path === path && l.route.methods[method]).route.stack;
     const post = routeStack('post', '/');
     const put = routeStack('put', '/:id');
-    assert.equal(post.length, 4);
-    assert.equal(put.length, 5);
-    assert.ok([...post, ...put].some(l => /multer/i.test(l.name)));
+    assert.equal(post.length, 3); // validateRequest, aiModeration, contrôleur
+    assert.equal(put.length, 4);  // ownerOrAdmin, validateRequest, aiModeration, contrôleur
+    assert.ok([...post, ...put].every(l => !/multer/i.test(l.name)));
   });
 
   test('Zod accepte une création sans photos (urlencoded et JSON) et ignore un champ photos', () => {
     const validator = declarationRoutes.stack
-      .find(l => l.route?.path === '/' && l.route.methods.post).route.stack[1].handle;
+      .find(l => l.route?.path === '/' && l.route.methods.post).route.stack[0].handle;
     const run = body => {
       const req = { body, locale: 'fr' };
       let err;
@@ -121,7 +121,7 @@ describe('Déclarations avec photos optionnelles', () => {
     assert.equal('photos' in withPhotos.body, false);
   });
 
-  test('createDeclaration saves uploaded photos while keeping them out of public JSON', async () => {
+  test('createDeclaration n\'enregistre jamais de photos, même si req.files est présent', async () => {
     let created;
     Declaration.create = async data => { created = data; return new Declaration(data); };
     const user = member();
@@ -140,7 +140,7 @@ describe('Déclarations avec photos optionnelles', () => {
       moderationResult: { statut: 'ACTIVE', reason: null, source: null }
     });
     assert.equal(statusCode, 201);
-    assert.deepEqual(created.photos, ['uploads/x.png']);
+    assert.equal('photos' in created, false);
     assert.equal('photos' in body.data, false);
     assert.equal(body.data.detailsObjet.couleur, 'Bleu');
     assert.equal(body.data.statut, 'ACTIVE');
@@ -279,8 +279,8 @@ describe('Requêtes HTTP JSON et urlencoded (validateurs Zod + contrôleurs rée
   before(async () => {
     const routeStack = (method, path) =>
       declarationRoutes.stack.find(l => l.route?.path === path && l.route.methods[method]).route.stack;
-    const postValidator = routeStack('post', '/')[1].handle;
-    const putValidator = routeStack('put', '/:id')[2].handle;
+    const postValidator = routeStack('post', '/')[0].handle;
+    const putValidator = routeStack('put', '/:id')[1].handle;
     const fakeAuthAndModeration = (req, _res, next) => {
       req.user = owner;
       req.locale = 'fr';

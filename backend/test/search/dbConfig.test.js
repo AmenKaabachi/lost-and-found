@@ -1,3 +1,4 @@
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -11,13 +12,14 @@ const restoreEnvironmentValue = (name, value) => {
   }
 };
 
-test('database connection uses the configured MONGO_URI unchanged', async (t) => {
+test('database connection uses the configured MONGO_URI and main database', async (t) => {
   const originalUri = process.env.MONGO_URI;
   const originalConnect = mongoose.connect;
   const calls = [];
   const configuredUri = 'configured-atlas-connection-string';
 
   process.env.MONGO_URI = configuredUri;
+
   mongoose.connect = async (...args) => {
     calls.push(args);
     return mongoose;
@@ -30,7 +32,9 @@ test('database connection uses the configured MONGO_URI unchanged', async (t) =>
 
   await connectDB();
 
-  assert.deepEqual(calls, [[configuredUri]]);
+  assert.deepEqual(calls, [
+    [configuredUri, { dbName: 'main' }]
+  ]);
 });
 
 test('database connection fails explicitly when MONGO_URI is missing', async (t) => {
@@ -39,6 +43,7 @@ test('database connection fails explicitly when MONGO_URI is missing', async (t)
   let connectCalled = false;
 
   delete process.env.MONGO_URI;
+
   mongoose.connect = async () => {
     connectCalled = true;
   };
@@ -48,6 +53,10 @@ test('database connection fails explicitly when MONGO_URI is missing', async (t)
     mongoose.connect = originalConnect;
   });
 
-  await assert.rejects(connectDB(), { message: 'MONGO_URI is required' });
+  await assert.rejects(
+    connectDB(),
+    { message: 'MONGO_URI is required' }
+  );
+
   assert.equal(connectCalled, false);
 });

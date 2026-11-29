@@ -9,6 +9,7 @@ import * as logController from "../controllers/admin/logController.js";
 import * as adminNotificationController from "../controllers/admin/adminNotificationController.js";
 import * as securityController from "../controllers/admin/securityController.js";
 import * as statsAssistantController from "../controllers/admin/statsAssistantController.js";
+import * as liveController from "../controllers/admin/liveController.js";
 import rateLimit from "express-rate-limit";
 import { demarrerSurveillance } from "../modules/admin/securityAlerts.js";
 
@@ -275,6 +276,10 @@ router.post(
   validateAdmin(z.object({ question: z.string().trim().min(3).max(300) })),
   statsAssistantController.ask,
 );
+
+// ─── Tableau de bord en temps réel (ADMIN / SUPER_ADMIN) ───
+// Server-Sent Events : la connexion reste ouverte, les événements arrivent en direct
+router.get("/live", liveController.live);
 
 // ─── Sécurité : alertes automatiques (ADMIN / SUPER_ADMIN) ───
 // Réglages optionnels de la détection (valeurs par défaut dans securityAlerts.js)

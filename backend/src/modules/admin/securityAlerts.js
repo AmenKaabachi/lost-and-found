@@ -16,6 +16,7 @@ import JournalAudit from '../../models/JournalAudit.js';
 import Notification from '../../models/Notification.js';
 import logger from '../../errors/logging/logger.js';
 import { Role, StatutSignalement } from '../../models/enums.js';
+import { publier } from './liveEvents.js';
 
 // Réglages par défaut (un admin peut les ajuster dans la requête)
 export const REGLAGES_PAR_DEFAUT = Object.freeze({
@@ -286,6 +287,14 @@ export const notifierAdmins = async (alertes) => {
       typeEntite: alerte.entite.type,
       entiteId: referenceId,
       details: { code: alerte.code, gravite: alerte.gravite, ...alerte.details }
+    });
+
+    // Temps réel : l'alerte apparaît aussitôt sur le tableau de bord
+    publier('ALERTE_SECURITE', {
+      code: alerte.code,
+      gravite: alerte.gravite,
+      entite: { type: alerte.entite.type, id: alerte.entite.id },
+      titre
     });
 
     nbNotifiees++;

@@ -15,6 +15,7 @@ import {
 } from "../../errors/localization/adminTranslations.js";
 import { StatutSignalement, StatutDeclaration } from "../../models/enums.js";
 import { verifierEnArrierePlan } from "../../modules/admin/securityAlerts.js";
+import { publier } from "../../modules/admin/liveEvents.js";
 
 // Un signalement "fermé" ne peut plus être modifié
 const STATUTS_FERMES = [StatutSignalement.TRAITE, StatutSignalement.REJETE];
@@ -247,6 +248,16 @@ export const createReport = asyncHandler(async (req, res) => {
   // (n'attend pas le résultat, et une erreur ne bloque jamais le signalement)
   verifierEnArrierePlan();
 
+  // Temps réel : prévient les admins connectés au tableau de bord
+  publier("NOUVEAU_SIGNALEMENT", {
+    signalementId: signalement._id,
+    declarationId,
+    motif: signalement.motif,
+  });
+  if (declarationMasquee) {
+    publier("MASQUAGE_AUTO", { declarationId, titre: declaration.titre });
+  }
+
   sendSuccess(
     res,
     { ...signalement.toObject(), declarationMasquee },
@@ -346,6 +357,11 @@ export const updateReport = asyncHandler(async (req, res) => {
     );
   }
 
+  publier(
+    signalement.statut === StatutSignalement.TRAITE ? "SIGNALEMENT_TRAITE" : "SIGNALEMENT_MIS_A_JOUR",
+    { signalementId: signalement._id, declarationId: signalement.declarationId, statut: signalement.statut },
+  );
+
   sendSuccess(res, signalement, m.reportUpdated);
 });
 
@@ -384,6 +400,12 @@ export const dismissReport = asyncHandler(async (req, res) => {
     signalement.declarationId,
     req.user._id,
   );
+
+  publier("SIGNALEMENT_REJETE", {
+    signalementId: signalement._id,
+    declarationId: signalement.declarationId,
+    declarationReactivee,
+  });
 
   sendSuccess(
     res,

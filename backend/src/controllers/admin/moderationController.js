@@ -4,6 +4,7 @@ import JournalAudit from "../../models/JournalAudit.js";
 import Notification from "../../models/Notification.js";
 
 import { sendSuccess } from "../../errors/core/responseHelpers.js";
+import { publier } from "../../modules/admin/liveEvents.js";
 import { asyncHandler } from "../../errors/middleware/asyncHandler.js";
 import { moderationMessages } from "../../errors/localization/moderationTranslations.js";
 
@@ -268,6 +269,13 @@ export const bulkAction = asyncHandler(async (req, res) => {
       emetteurId: req.user._id,
     })),
   );
+
+  // Temps réel : prévient les admins connectés au tableau de bord
+  publier("MODERATION_GROUPEE", {
+    action,
+    modifies: trouves.length,
+    declarationIds: trouves,
+  });
 
   sendSuccess(
     res,

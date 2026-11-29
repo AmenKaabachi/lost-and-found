@@ -19,15 +19,17 @@ app.use((req, res, next) => {
   const isDocumentationRequest = req.path === '/api-docs' || req.path.startsWith('/api-docs/');
   (isDocumentationRequest ? documentationSecurityHeaders : defaultSecurityHeaders)(req, res, next);
 });
-app.use(cors({ origin: '*' }));
-app.use(express.json({ limit: '10mb' }));
+
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(localeMiddleware);
-app.use('/uploads', express.static(path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../uploads'
-)));
-app.use(generalLimiter);
+
+app.get('/health', (_request, response) => {
+  response.json({ status: 'ok' });
+});
+
 app.use('/api', routes);
 
 app.get('/api-docs.json', (_request, response) => {
@@ -36,10 +38,6 @@ app.get('/api-docs.json', (_request, response) => {
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, {
   customSiteTitle: 'Lost & Found API'
 }));
-
-app.get('/health', (_request, response) => {
-  response.json({ status: 'ok' });
-});
 
 app.use(notFoundHandler);
 app.use(errorHandler);

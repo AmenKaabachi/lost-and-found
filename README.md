@@ -4,9 +4,9 @@ LOST & FOUND is a campus platform for reporting, finding, and recovering lost
 items. It is being developed by four binômes, with a JavaScript/Node.js
 backend and a frontend to be added later.
 
-The backend includes authentication, users, declarations, search and
-exploration, saved searches, notifications, and localized responses. It uses
-MongoDB for persistence and provides an OpenAPI reference through Swagger UI.
+This repository currently contains the initial project scaffold only. Business
+features, database access, authentication, and API endpoints are intentionally
+not implemented yet.
 
 ## Objectives
 
@@ -21,12 +21,12 @@ before implementation.
 
 ## Planned modules
 
-| Binôme | Responsibility |
-| --- | --- |
-| 1 | Users, declarations, authentication, security, and photo uploads |
-| 2 | Search, filters, suggestions, campus map, saved searches, and alerts |
-| 3 | Matching, resolution, participant actions, messaging, and notifications |
-| 4 | Administration, moderation, reports, conflicts, statistics, and audit logs |
+| Binôme | Responsibility                                                                  |
+| ------ | ------------------------------------------------------------------------------- |
+| 1      | Users, text-only declarations, authentication, security, and AI text moderation |
+| 2      | Search, filters, suggestions, campus map, saved searches, and alerts            |
+| 3      | Matching, resolution, participant actions, messaging, and notifications         |
+| 4      | Administration, moderation, reports, conflicts, statistics, and audit logs      |
 
 ## Technology
 
@@ -40,14 +40,13 @@ before implementation.
 ```text
 .
 ├── backend/
-│   ├── src/                 Express application, routes, services, and models
-│   └── test/                Node.js backend tests
+│   └── src/                 Express application and future modules
 ├── docs/                    Architecture, API, data, and workflow notes
 ├── frontend/                Placeholder for a future frontend application
 ├── tests/                   Test planning placeholder
 ├── .env.example             Safe local configuration template
 ├── .gitignore
-└── package.json             Repository-level commands delegating to backend
+└── package.json             Single repository-level Node.js configuration
 ```
 
 See [backend/README.md](backend/README.md) and [docs/architecture.md](docs/architecture.md)
@@ -63,16 +62,16 @@ available; they must remain the source of truth for endpoint terminology.
 ## Installation and configuration
 
 ```bash
-npm --prefix backend install
-copy .env.example backend\.env
+npm install
+copy .env.example .env
 ```
 
-On macOS/Linux, use `cp .env.example backend/.env` instead of `copy`.
+On macOS/Linux, use `cp .env.example .env` instead of `copy`.
 
-Configure `MONGO_URI` with your MongoDB Atlas connection string and set the
-JWT and Resend credentials in `backend/.env`. Never commit real credentials.
+The initial health check does not require a database or external service. Keep
+real credentials out of the repository and use environment variables locally.
 
-## Run the backend
+## Run the initial backend
 
 ```bash
 npm start
@@ -84,15 +83,9 @@ For development with Node's watch mode:
 npm run dev
 ```
 
-Both commands load `backend/.env` using a path relative to the backend entry
-point, regardless of the working directory. MongoDB must be available before
-the server starts.
-The backend listens on `http://localhost:3000` by default.
-
-- Health check: `GET /health`
-- Swagger UI: `http://localhost:3000/api-docs`
-- OpenAPI JSON: `http://localhost:3000/api-docs.json`
-- Backend tests: `npm test`
+The scaffold listens on `http://localhost:3000` by default. The only route
+currently provided is `GET /health`. The future API will use the `/api` prefix;
+JWT authentication is planned but does not exist yet.
 
 ## Development workflow
 
@@ -124,7 +117,6 @@ service calls before production use.
 
 ## Current status
 
-The authenticated API is mounted under `/api`. See the OpenAPI specification
-and Swagger UI for the implemented authentication, user, declaration, and
-search endpoint contracts. Database-backed HTTP behavior requires a configured
-MongoDB instance; automated tests mock persistence and external email calls.
+This is an initial scaffold. No authentication, models, CRUD operations,
+search, matching, messaging, notifications, AI calls, administration, or
+specified API endpoints have been implemented.

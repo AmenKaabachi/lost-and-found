@@ -1,8 +1,11 @@
+
 import rateLimit from 'express-rate-limit';
-export const rateLimitHandler = (req, res) => {
+
+const handler = (req, res) => {
   const msg = req.locale === 'fr' ? 'Trop de requêtes, réessayez plus tard'
     : req.locale === 'ar' ? 'طلبات كثيرة جداً، حاول لاحقاً'
-      : 'Too many requests, try again later';
+    : 'Too many requests, try again later';
+
   res.status(429).json({
     success: false,
     error: { code: 'TOO_MANY_REQUESTS', message: msg, details: null }
@@ -12,7 +15,7 @@ export const rateLimitHandler = (req, res) => {
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
-  handler: rateLimitHandler,
+  handler,
   standardHeaders: true,
   legacyHeaders: false
 });
@@ -20,15 +23,14 @@ export const authLimiter = rateLimit({
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
-  handler: rateLimitHandler
+  handler
 });
-
 
 // Search limiters
 const createSearchLimiter = (max) => rateLimit({
   windowMs: 60 * 1000,
   max,
-  handler: rateLimitHandler,
+  handler,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => String(req.user?._id ?? req.ip),

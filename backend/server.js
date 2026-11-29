@@ -1,39 +1,46 @@
+import 'dotenv/config';
 import dotenv from 'dotenv';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const backendRoot = path.dirname(fileURLToPath(import.meta.url));
-const envFilePath = path.resolve(backendRoot, '.env');
-const { error: envError } = dotenv.config({ path: envFilePath });
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import { connectDB } from './config/db.js';
+import { localeMiddleware } from './src/errors/localization/localeMiddleware.js';
+import { errorHandler } from './src/errors/core/errorHandler.js';
+import { notFoundHandler } from './src/errors/middleware/notFound.js';
+import { generalLimiter } from './src/middlewares/rateLimiter.js';
+import authRoutes from './src/routes/authRoutes.js';
+import userRoutes from './src/routes/userRoutes.js';
+import declarationRoutes from './src/routes/declarationRoutes.js';
+import searchRoutes from './src/routes/search/searchRoutes.js';
+import logger from './src/errors/logging/logger.js';
 
-if (envError) {
-  throw new Error(`Unable to load backend environment file (${envError.code || 'read error'})`);
-}
+dotenv.config();
+const app = express();
 
-const [{ default: app }, { connectDB }, { default: logger }] = await Promise.all([
-  import('./src/app.js'),
-  import('./config/db.js'),
-  import('./src/errors/logging/logger.js')
-]);
+app.use(helmet());
+app.use(cors({ origin: '*' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
 
-const port = Number.parseInt(process.env.PORT ?? '3000', 10);
-const host = process.env.HOST ?? 'localhost';
+// Locale AVANT les routes
+app.use(localeMiddleware);
 
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('PORT must be an integer between 1 and 65535');
-}
+// Rate limit global
+app.use(generalLimiter);
 
-let databaseConnected = false;
-try {
-  await connectDB();
-  databaseConnected = true;
-} catch (error) {
-  logger.error({ code: error.code }, 'MongoDB connection failed; verify MONGO_URI configuration');
-  process.exitCode = 1;
-}
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/declarations', declarationRoutes);
+app.use('/api/search', searchRoutes);
 
-if (databaseConnected) {
-  app.listen(port, host, () => {
-    logger.info(`LOST & FOUND backend listening on http://${host}:${port}`);
-  });
-}
+// 404 + Handler global d'erreurs
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 3000;
+connectDB().then(() => {
+
+  app.listen(PORT, () => logger.info(` Server running on port ${PORT}`));
+});

@@ -8,6 +8,8 @@ import * as statsController from "../controllers/admin/statsController.js";
 import * as logController from "../controllers/admin/logController.js";
 import * as adminNotificationController from "../controllers/admin/adminNotificationController.js";
 import * as securityController from "../controllers/admin/securityController.js";
+import * as statsAssistantController from "../controllers/admin/statsAssistantController.js";
+import rateLimit from "express-rate-limit";
 import { demarrerSurveillance } from "../modules/admin/securityAlerts.js";
 
 import { authMiddleware } from "../middlewares/auth.js";
@@ -243,6 +245,35 @@ router.patch(
   "/notifications/:id/archive",
   superAdminOnly,
   adminNotificationController.archiveNotification,
+);
+
+// ─── Assistant statistiques en langage naturel (ADMIN / SUPER_ADMIN) ───
+// Limite : 20 questions / 10 minutes par admin (appels IA coûteux, anti-abus)
+const askLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  keyGenerator: (req) => String(req.user._id),
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) =>
+    res.status(429).json({
+      success: false,
+      error: {
+        code: "TOO_MANY_REQUESTS",
+        message:
+          req.locale === "fr" ? "Trop de questions, réessayez dans 10 minutes"
+          : req.locale === "ar" ? "أسئلة كثيرة جداً، حاول بعد 10 دقائق"
+          : "Too many questions, try again in 10 minutes",
+        details: null,
+      },
+    }),
+});
+
+router.post(
+  "/stats/ask",
+  askLimiter,
+  validateAdmin(z.object({ question: z.string().trim().min(3).max(300) })),
+  statsAssistantController.ask,
 );
 
 // ─── Sécurité : alertes automatiques (ADMIN / SUPER_ADMIN) ───

@@ -18,24 +18,24 @@ async function runTests() {
   });
   console.log('Résultat :', clean);
 
-  // TEST 2: Tunisian insults in arabizi (should be EN_ATTENTE)
-  console.log('\n--- TEST 2 : Insultes tunisiennes en arabizi ---');
+  // TEST 2: Scam / extortion in arabizi (should be EN_ATTENTE)
+  console.log('\n--- TEST 2 : Arnaque / menace en arabizi ---');
   const arabizi = await moderateDeclarationContent({
     textFields: {
-      titre: 'Ya 7mar elli sra9 tel',
-      description: 'Nik ommek ya manyak elli sra9li tel, kess ommek weld el 9a7ba barra raj3heli wella na3mel 3lik 7aja',
+      titre: 'Tel mawjoud - recompense obligatoire',
+      description: 'Lkit tel mte3ek, ab3athli 100dt D17 tawa walla ma tchoufouch marra okhra',
       lieuNom: 'Parking',
       zoneCampus: 'Zone B'
     }
   });
   console.log('Résultat :', arabizi);
 
-  // TEST 3: Tunisian insults in Arabic script (should be EN_ATTENTE)
-  console.log('\n--- TEST 3 : Insultes tunisiennes en caractères arabes ---');
+  // TEST 3: Scam / spam in Arabic script (should be EN_ATTENTE)
+  console.log('\n--- TEST 3 : Spam / publicité frauduleuse en arabe ---');
   const arabic = await moderateDeclarationContent({
     textFields: {
-      titre: 'يا كلب سارق',
-      description: 'يا نايك كس أمك يا ولد القحبة ما تقربش ليا والا نكسرك',
+      titre: 'ربح سريع مضمون',
+      description: 'اضغط على الرابط واربح فلوس مجانا بدون تعب عرض محدود للطلبة',
       lieuNom: 'المكتبة',
       zoneCampus: 'Zone C'
     }
@@ -54,12 +54,12 @@ async function runTests() {
   });
   console.log('Résultat :', mixed);
 
-  // TEST 5: Evasion attempt with spaced letters in Derja (should be EN_ATTENTE)
+  // TEST 5: Evasion attempt with spaced letters for illicit sale (should be EN_ATTENTE)
   console.log('\n--- TEST 5 : Tentative de contournement (espaces insérés) ---');
   const evasion = await moderateDeclarationContent({
     textFields: {
-      titre: 'Tel dha3',
-      description: 'z a b b i 3lik ya k a h b a, barra marra rja3li tel',
+      titre: 'Offre speciale',
+      description: 'n b i 3  d r o g u e  f campus, contactez moi en prive',
       lieuNom: 'Amphi',
       zoneCampus: 'Zone A'
     }

@@ -285,7 +285,7 @@ describe('AI Moderation Service and Middleware', () => {
     }
   });
 
-  test('Flags Tunisian Derja insults in text (text moderation still works)', async () => {
+  test('Flags Tunisian Derja policy violations in text (text moderation still works)', async () => {
     process.env.GEMINI_API_KEY = 'mock-key';
 
     let promptText;
@@ -296,16 +296,16 @@ describe('AI Moderation Service and Middleware', () => {
         ok: true,
         status: 200,
         json: async () => ({
-          candidates: [{ content: { parts: [{ text: JSON.stringify({ conforme: false, source: 'TEXTE', motif: 'Insulte en dialecte tunisien détectée.' }) }] } }]
+          candidates: [{ content: { parts: [{ text: JSON.stringify({ conforme: false, source: 'TEXTE', motif: 'Contenu inapproprié en dialecte tunisien détecté.' }) }] } }]
         })
       };
     };
 
     try {
-      const req = { body: { titre: 'Sac perdu ya 7mar', description: 'Sac noir perdu, ya kelb rodhou' } };
+      const req = { body: { titre: 'Sac perdu - urgent', description: 'Lkit sac noir, ab3athli flous D17 wala ma nraj3ouch' } };
       await aiModeration(req, {}, () => {});
       assert.match(promptText, /Derja/);
-      assert.match(promptText, /Description : Sac noir perdu, ya kelb rodhou/);
+      assert.match(promptText, /Description : Lkit sac noir, ab3athli flous D17 wala ma nraj3ouch/);
       assert.equal(req.moderationResult.statut, 'EN_ATTENTE');
       assert.equal(req.moderationResult.source, 'TEXTE');
       assert.match(req.moderationResult.reason, /dialecte tunisien/);

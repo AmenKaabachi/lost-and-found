@@ -119,15 +119,15 @@ async function runDemo() {
     console.log('👉 RÉSULTAT : statut = ACTIVE. Déclaration publiée sans modération manuelle.');
 
     // -------------------------------------------------------------
-    // ÉTAPE 3 : CRÉATION DÉCLARATION AVEC GROS MOTS (EN_ATTENTE)
+    // ÉTAPE 3 : CRÉATION DÉCLARATION INAPPROPRIÉE (EN_ATTENTE)
     // -------------------------------------------------------------
     console.log('\n----------------------------------------------------------------');
-    console.log('ÉTAPE 3 : POST /api/declarations (Déclaration avec gros mots / insultes)');
+    console.log('ÉTAPE 3 : POST /api/declarations (Déclaration avec menaces / harcèlement)');
     console.log('----------------------------------------------------------------');
     const badFormData = new FormData();
     badFormData.append('type', 'PERDU');
-    badFormData.append('titre', 'Sac volé par un voleur de merde');
-    badFormData.append('description', 'Espèce de connard rends-moi mon sac à dos ou je vais te casser la gueule.');
+    badFormData.append('titre', 'Menace concernant un sac perdu');
+    badFormData.append('description', 'Rends-moi mon sac à dos immédiatement sinon je vais te retrouver et régler ça par la force.');
     badFormData.append('categorie', 'Sac');
     badFormData.append('dateEvenement', '2026-11-18T11:00:00Z');
     badFormData.append('lieuNom', 'Cafétéria');

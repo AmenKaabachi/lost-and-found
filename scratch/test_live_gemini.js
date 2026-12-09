@@ -14,16 +14,16 @@ async function runLiveTest() {
   });
   console.log('Résultat déclaration propre :', cleanResult);
 
-  console.log('\n--- TEST 2 : Déclaration contenant des insultes et gros mots ---');
+  console.log('\n--- TEST 2 : Déclaration contenant des menaces / harcèlement ---');
   const badResult = await moderateDeclarationContent({
     textFields: {
-      titre: 'Voleur de merde',
-      description: 'Espèce de connard rends-moi mon sac ou je vais te défoncer la gueule putain',
+      titre: 'Menace sur le campus',
+      description: 'Rends-moi mon sac immédiatement sinon je vais te retrouver et régler ça par la force',
       lieuNom: 'Cafétéria',
       categorie: 'Sac'
     }
   });
-  console.log('Résultat déclaration avec gros mots :', badResult);
+  console.log('Résultat déclaration inappropriée :', badResult);
 
   console.log('\n--- TEST 3 : Déclaration avec contenu inapproprié / illicite ---');
   const illicitResult = await moderateDeclarationContent({
